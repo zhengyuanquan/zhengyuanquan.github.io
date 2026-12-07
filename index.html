@@ -47,7 +47,8 @@
   .post .excerpt{color:var(--muted);font-size:14px;line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .post .meta{font-size:12px;color:var(--muted);margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .tag{display:inline-block;background:var(--primary-light);color:var(--primary);border-radius:5px;padding:2px 9px;font-size:12px}
-  .thumb{width:200px;height:130px;border-radius:6px;background:var(--code-bg);display:grid;place-items:center;font-size:52px;overflow:hidden;transition:.2s}
+  .thumb{width:200px;height:130px;border-radius:6px;background:var(--code-bg);overflow:hidden;transition:.2s}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .post:hover .thumb{transform:scale(1.02)}
 
   /* 侧边栏 */
@@ -99,7 +100,7 @@
         <p class="excerpt">老师要求从 AI 应用清单里选一个感兴趣的做 demo，我选了「语言生成」方向的 AI 诗人。内置 50 多首唐诗训练字符级 n-gram 统计模型，输入意象关键词就能生成合辙押韵的绝句，还能看到从主题输入、意象提取、共现统计到逐句生成、格律检查、生成后修订的完整过程。最后加了一个双盲评审：AI 写的诗和唐诗原作打乱顺序，看你能不能分辨。</p>
         <div class="meta"><span>2026/12/07</span><span class="tag">AI 应用</span><span class="tag">NLP</span><span class="tag">统计模型</span></div>
       </div>
-      <a href="./ai-poet/"><div class="thumb">🖋️</div></a>
+      <a href="./ai-poet/"><div class="thumb"><img src="./assets/hw3-poet.png" alt="AI 诗人" loading="lazy"></div></a>
     </article>
 
     <article class="post">
@@ -109,7 +110,7 @@
         <p class="excerpt">上一篇写的是工具，这篇换个题目：动手做一个能一眼看完的 MLP，把它学参数的过程直接画出来。线性模型解决不了异或和同心圆——这句话在书上是结论，但我想亲眼看到「加一层隐藏层」到底改变了什么。于是有了这个实验台：前向传播、交叉熵、反向传播、梯度下降全部手写 JS，没有 TensorFlow。可以画自己的数据集，还能挑战最少训练轮数。</p>
         <div class="meta"><span>2026/11/12</span><span class="tag">MLP</span><span class="tag">反向传播</span><span class="tag">可视化</span></div>
       </div>
-      <a href="./mlp-playground/"><div class="thumb">🧠</div></a>
+      <a href="./mlp-playground/"><div class="thumb"><img src="./assets/hw2-mlp.png" alt="MLP 实验台" loading="lazy"></div></a>
     </article>
 
     <article class="post">
@@ -119,7 +120,7 @@
         <p class="excerpt">这次作业是从 AI 应用清单里挑一个方向做展示，我选了「AI Agent 的使用」。真正想写的不是「我装了什么软件」，而是这些工具到底替我完成了什么麻烦事：WorkBuddy 十分钟定位黑马云音乐 App 的数据问题，DeepSeek 帮我把 ArkTS 报错翻译成人话，豆包和 Kimi 帮我应付开学季的信息爆炸。文末是两个月用下来的三点真实感悟。</p>
         <div class="meta"><span>2026/10/08</span><span class="tag">WorkBuddy</span><span class="tag">DeepSeek</span><span class="tag">AI Agent</span></div>
       </div>
-      <a href="./agent-report/"><div class="thumb">🤖</div></a>
+      <a href="./agent-report/"><div class="thumb"><img src="./assets/hw1-agent.png" alt="AI Agent 报告" loading="lazy"></div></a>
     </article>
   </main>
 
