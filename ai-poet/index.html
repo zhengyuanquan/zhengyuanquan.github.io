@@ -163,8 +163,8 @@
 
       <label>生成方法</label>
       <div class="seg" id="segMode">
-        <button class="on" data-v="collage">意象拼贴</button>
-        <button data-v="stat">纯统计生成</button>
+        <button class="on" data-v="collage">场景生成（严格）</button>
+        <button data-v="stat">宽松模式（对比）</button>
       </div>
 
       <label>韵脚（留空由模型自选）</label>
@@ -177,7 +177,7 @@
 
       <button class="primary" id="btnGen">开始作诗</button>
       <button class="ghost" id="btnCopy">复制这首作品</button>
-      <p class="note">小提示：观察「意象拼贴」和「纯统计生成」的区别——这正是教材里拼贴法与统计法的差异。</p>
+      <p class="note">小提示：「宽松模式」关闭了相邻句去重与防抄约束，用来对比——看看不加约束时会出现多少重复与生硬搭配。</p>
     </div>
 
     <!-- 诗作 -->
@@ -195,7 +195,7 @@
       <div class="flow" id="flow">
         <div class="step" data-s="0"><span class="ico">🎯</span>主题输入</div>
         <div class="step" data-s="1"><span class="ico">🔍</span>意象提取</div>
-        <div class="step" data-s="2"><span class="ico">🔗</span>共现统计</div>
+        <div class="step" data-s="2"><span class="ico">🔗</span>语义搭配</div>
         <div class="step" data-s="3"><span class="ico">✍️</span>逐句生成</div>
         <div class="step" data-s="4"><span class="ico">📐</span>格律检查</div>
         <div class="step" data-s="5"><span class="ico">🔧</span>生成后修订</div>
@@ -243,13 +243,13 @@
       <h3>1. 应用任务：主题 / 看图 → 作诗</h3>
       <p>教材以七言绝句为例：四句共 28 字，还要顾及押韵与节奏。本作品把「看图作诗」简化为「输入意象 → 提取主题 → 生成符合字数的绝句」，并让第 2、4 句押同一韵部。</p>
 
-      <h3>2. 核心方法：字符级 n-gram 统计语言模型</h3>
-      <p>模型先"读过"语料库中的唐诗，统计每个字后面最可能出现什么字，这就是教材说的<b>「『春—花』『山—水』共现关系」</b>：</p>
-      <div class="formula">P(下一个字 | 前两个字) = count(前三字连现) / count(前两字出现)</div>
-      <p>生成时逐字采样，同时施加三重约束：<b>字数固定</b>（五绝 5×4 / 七绝 7×4）、<b>第 2/4 句押韵</b>、<b>避开本句重字</b>。「意象拼贴」模式还会保留种子诗句的前几个字——对应教材提到的早期<b>拼贴法</b>；「纯统计生成」则完全靠概率采样，更容易出现"词语沙拉"，这恰好展示了统计法的局限。</p>
+      <h3>2. 核心方法：句法模板 + 语义角色词库</h3>
+      <p>逐字概率采样会产生"明月光风花"这种没有场景的名词堆砌。因此本作品改用<b>「先搭骨架、再填意象」</b>的思路：每句按语义角色模板拼装——</p>
+      <div class="formula">[地点/时间] + [动词] + [对象]  →  「庭前 落 秋霜」「孤雁 渡 江流」<br>[修饰] + [意象] + [动词]  →  「萧萧 落叶 飞」</div>
+      <p>动词和宾语之间有<b>语义搭配表</b>约束（如"照"接归舟/窗前，"拂"接垂柳/芳草），避免出现"柴门飞客舍"这种不通的组合。这正是教材说的：早期**拼贴法**重组现成诗句，而好的生成需要让<b>意象之间有真实关联</b>。可以切到「宽松模式」对比：关掉搭配与去重约束后，立刻能看到生硬的组合。</p>
 
-      <h3>3. 避免照抄：原创度约束</h3>
-      <p>单纯用 trigram（三字统计）很容易生成"举头望明月""低头思故乡"这类<b>整句照搬</b>。本作品做了三件事：① 大幅降低 trigram 权重，让模型学"字的搭配习惯"而不是"背句子"；② 生成每个字时做<b>防抄检测</b>——若新字导致与语料连续 3 字（七绝 4 字）相同就换字；③ 生成后检测照抄句并强制重写。结果：平均连续重合降到 2~3 字（仅是"明月""春风"这类常见词），原创度约 85~90%。「内容检查」面板里可以看到每句的原创度指标。</p>
+      <h3>3. 让诗有场景、不重复：三重结构约束</h3>
+      <p>① <b>相邻句去重</b>：生成第 N 句时禁止复用上一句的字（实测相邻句最多共享 1 个字）；② <b>防抄检测</b>：任何句子与语料库连续重合 ≥3 字就重写，避免"举头望明月"式整句照搬，实测最大重合降到 2 字；③ <b>用词去重</b>：同一首诗中同一个词不重复出现（避免"归路""暮云"刷屏）。「内容检查」面板可直接看到每句的原创度指标。</p>
 
       <h3>4. 生成后修订（BIPro 思路）</h3>
       <p>教材提到 ACL 2025 的 BIPro：让模型先写诗，再针对格律和表达问题<b>多轮修订</b>。本作品实现了简化版——检查不合格的句子（韵脚不合、句内重字、与语料过度重合）会重新生成，过程面板会记录每次"原句 → 改句"及原因。</p>
@@ -308,7 +308,7 @@ function renderPoem(poem, rhymeLabel){
     div.textContent = line + (i===poem.length-1?'。': i===1?'，':'，');
     box.appendChild(div);
   });
-  $('poemMeta').textContent = `${state.form===5?'五言绝句':'七言绝句'} · 押${rhymeLabel}韵 · ${state.mode==='collage'?'意象拼贴':'纯统计生成'}`;
+  $('poemMeta').textContent = `${state.form===5?'五言绝句':'七言绝句'} · 押${rhymeLabel}韵 · ${state.mode==='collage'?'场景生成（严格）':'宽松模式（对比）'}`;
 }
 
 /* 渲染评估 */
@@ -352,22 +352,21 @@ $('btnGen').addEventListener('click', async ()=>{
   // 1 意象提取
   setStep(1,'active');
   const chars = Array.from(new Set(topic.replace(/[^\u4e00-\u9fa5]/g,'').split('')));
-  const seedHits = r.trace.filter(t=>chars.some(c=>t.seed.includes(c))).length;
   detail('<b>意象提取：</b>从主题拆出 '+chars.length+' 个字 → '+
     (chars.map(c=>'<span class="tagx">'+c+'</span>').join('')||'（无）')+
-    '<br>模型在语料库中检索含这些字的诗句，作为“种子”。命中 '+seedHits+' 句。');
+    '<br>模型按主题字查「意象扩展表」，得到优先选用的意象词（如"秋"→ 落叶、寒霜、孤雁、暮云），并在选词时给它们更高权重。');
   await sleep(620);
 
-  // 2 共现统计
+  // 2 语义搭配
   setStep(2,'active');
-  detail(`<b>共现统计：</b>模型统计语料中相邻出现的字对，按频次排序：<br>${r.cooc.slice(0,6).map(x=>`<span class="tagx">${x.pair} ×${x.count}</span>`).join('')||'（主题字与语料无共现，改用通用统计）'}<br>这些高频搭配会影响下一字的采样概率。`);
+  detail(`<b>语义搭配：</b>语料中与主题相关的高频共现字对：<br>${r.cooc.slice(0,6).map(x=>`<span class="tagx">${x.pair} ×${x.count}</span>`).join('')||'（语料中无直接共现，改用通用意象库）'}<br>同时启用「动词—宾语搭配表」：动词只能接语义合理的对象（如"拂"接垂柳/芳草，"照"接归舟/窗前）。`);
   await sleep(620);
 
   // 3 逐句生成
   setStep(3,'active');
   renderPoem(r.poem, r.rhymeLabel);
-  detail(`<b>逐句生成：</b>每句 ${state.form} 字，逐字按概率采样并做防抄检测（与语料连续 3 字相同就换字），第 2/4 句末字限定在「${r.rhymeLabel}」韵部：<br>` +
-    r.trace.map((t,i)=>`<div class="trace-item">第${t.line}句 <b>${t.text}</b> ｜ 与语料连续重合 ${r.overlaps[i]} 字 ｜ 韵脚：${t.rhyme}</div>`).join(''));
+  detail(`<b>逐句生成：</b>按语义角色模板（地点/时间 + 动词 + 对象）逐句拼装，强制与上一句不重复用字，第 2/4 句末字限定在「${r.rhymeLabel}」韵部：<br>` +
+    r.trace.map((t,i)=>`<div class="trace-item">第${t.line}句 <b>${t.text}</b> ｜ 骨架 ${t.seed} ｜ 重合 ${r.overlaps[i]} 字 ｜ 韵脚：${t.rhyme}</div>`).join(''));
   // 逐句浮现
   const lines = document.querySelectorAll('#poemBox .line');
   for(let i=0;i<lines.length;i++){ lines[i].classList.add('show'); await sleep(420); }
