@@ -33,8 +33,7 @@
   .hero .meta span{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 14px}
   .avatar{
     width:180px;height:180px;border-radius:50%;flex:none;
-    background:linear-gradient(135deg,#e0e7ff,#cffafe);
-    display:grid;place-items:center;font-size:72px;font-weight:700;color:var(--accent);
+    object-fit:cover;object-position:center top;
     border:6px solid #fff;box-shadow:0 12px 30px rgba(79,70,229,.15);
   }
 
@@ -43,12 +42,6 @@
   .sec-title{font-size:22px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
   .sec-title::before{content:"";width:4px;height:22px;background:var(--accent);border-radius:2px}
   .sec-sub{color:var(--sub);font-size:14px;margin-bottom:22px}
-
-  /* 关于我 */
-  .about{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 30px;margin-bottom:12px}
-  .about p{color:#4b5563;margin-bottom:12px}
-  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-  .tags span{font-size:13px;background:#f0f1ff;color:var(--accent);border-radius:8px;padding:5px 12px}
 
   /* 作品卡片 */
   .works{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
@@ -73,7 +66,6 @@
 <nav>
   <div class="logo">ZYQ<span>'.</span>space</div>
   <div class="nav-links">
-    <a href="#about">关于我</a>
     <a href="#works">作品</a>
     <a href="https://github.com/zhengyuanquan" target="_blank">GitHub ↗</a>
   </div>
@@ -91,21 +83,8 @@
       <span>💻 AI / 鸿蒙开发</span>
     </div>
   </div>
-  <div class="avatar">征</div>
+  <img class="avatar" src="./assets/avatar.webp" alt="征源权的头像">
 </header>
-
-<section id="about">
-  <h2 class="sec-title">关于我</h2>
-  <p class="sec-sub">一点点自我介绍</p>
-  <div class="about">
-    <p>我是苏州大学未来科学与工程学院 2026 级人工智能专业的学生，目前在学习鸿蒙开发（DevEco Studio / ArkTS），课程实战项目是「黑马云音乐」App。</p>
-    <p>我喜欢把课堂上学到的东西真正做成能跑、能玩的东西——比如手写反向传播让神经网络在浏览器里训练，或者用统计模型让 AI 写一首绝句。这个站点就是我的实验田。</p>
-    <div class="tags">
-      <span>Python</span><span>JavaScript</span><span>HTML / CSS</span><span>ArkTS</span>
-      <span>DevEco Studio</span><span>机器学习</span><span>WorkBuddy</span><span>DeepSeek</span>
-    </div>
-  </div>
-</section>
 
 <section id="works">
   <h2 class="sec-title">作品与作业</h2>
