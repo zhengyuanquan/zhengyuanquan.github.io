@@ -108,11 +108,11 @@ const RHYME_WORDS_RAW = {
   an: ['远山','暮烟','长天','孤帆','客船','炊烟','故园','岁寒','关山','晚烟','水寒','画船'],
   ou: ['江流','客舟','小楼','清秋','离愁','归舟','白鸥','汀洲','孤舟','闲愁','风流','旧游'],
   ing:['晚晴','疏星','钟声','客情','月明','孤影','寒声','空庭','冷清','无声','秋声','离情'],
-  ai: ['落梅','燕来','花开','尘埃','古苔','雁来','苍苔','开来'],
+  ai: ['落梅','燕来','花开','尘埃','古苔','雁来','苍苔','归来','白苔','雁开'],
   u:  ['何处','归路','夜雨','寒露','远树','烟雾','孤树','去处','来路','风雨'],
   ue: ['飞雪','落雪','寒月','孤月','冰雪','冬雪'],
   i:  ['相思','故知','花枝','别离','归期','春枝'],
-  ao: ['归巢','秋草','晚照','芳草','飞鸟','残照','春草'],
+  ao: ['归巢','晚照','飞鸟','残照','秋高','云涛','寒涛','客袍','离骚','锦涛'],
   en: ['星辰','征人','更深','前尘','离人','行人'],
   ong:['长空','晚风','孤鸿','梦中','秋风','烟笼','晴空']
 };
@@ -143,7 +143,7 @@ const VERB_OBJECT = {
   '送':['归舟','行客','离愁','故人','征帆','落日','秋风','归燕'],
   '隐':['暮云','远山','孤舟','渔火','孤星','寒鸦','晓星'],
   '过':['江上','长亭','柴门','窗前','庭前','野渡','孤城'],
-  '拂':['垂柳','芳草','青苔','窗前','庭前','柳岸','碧波'],
+  '拂':['垂柳','青苔','窗前','庭前','柳岸','碧波','长空','客衣','尘埃','微波'],
   '衔':['落日','明月','暮云','远山','孤城','残霞'],
   '卷':['寒霜','暮雪','飞雪','落叶','黄叶','暮云','秋风','飞花'],
   '栖':['寒鸦','孤雁','归燕','疏钟','野渡','孤城'],
@@ -168,10 +168,10 @@ const RHYME_VERB_OBJ = {
   '送':['离愁','归舟','客舟','故人','归路'],
   '隐':['孤影','疏星','暮烟','长空','空庭'],
   '过':['客舟','江流','汀洲','小楼','故园'],
-  '拂':['芳草','垂柳','春草','花枝','晚风'],
+  '拂':['垂柳','花枝','晚风','客衣','微波','清光'],
   '衔':['落日','明月','远山','孤城','长空'],
   '卷':['秋霜','飞雪','暮雪','秋风','长空'],
-  '栖':['归巢','秋草','孤影','寒声'],
+  '栖':['归巢','孤影','寒声','疏星','野渡','孤城'],
   '度':['关山','故园','归路','长空','岁寒'],
   '连':['远山','长天','江流','长空','碧波'],
   '锁':['暮烟','空庭','孤城','清秋','小楼'],
@@ -260,34 +260,43 @@ function themeProfile(topic, form){
 
 /* ---------- 7. 按模板生成一句 ---------- */
 function genLine(ctx, opts){
-  const {len, needRhyme, rid, prevLine, allowRepeat, forbidFirst} = opts;
+  const {len, needRhyme, rid, allowRepeat, forbidFirst, maxGlobal=0, relaxCollocation=false} = opts;
+  // maxGlobal = 允许与全诗已用字重复的个数（0=整首诗零重复，最严格）
   const rng = ctx.rng;
   const rhymeSet = rhymePool[rid];
   const templates = needRhyme
     ? (len===5?T5_RHYME:T7_RHYME)
     : (len===5?T5_PLAIN:T7_PLAIN);
-  const maxAttempts = allowRepeat ? 160 : 100;
+  const maxAttempts = allowRepeat ? 200 : 260;
 
   for(let attempt=0; attempt<maxAttempts; attempt++){
     const tpl = templates[Math.floor(rng()*templates.length)];
     const used = new Set();
-    const prev = new Set(prevLine?prevLine.split(''):[]);
+    const global = ctx.globalChars;             // ★ 全诗已用字（不再只看上一句）
     const parts = [];
     let ok = true;
+    let globalRepeats = 0;                       // 本句已用掉的重字额度
 
     for(let si=0; si<tpl.length; si++){
       const slot = tpl[si];
       let pool;
       // 若前槽是动词，宾语槽按其语义搭配表收窄
       const prevSlot = parts.length && tpl[si-1]==='verb' ? parts[parts.length-1] : null;
-      if((slot==='plain'||slot==='nature') && prevSlot && VERB_OBJECT[prevSlot]){
+      if((slot==='plain'||slot==='nature') && prevSlot && VERB_OBJECT[prevSlot] && !relaxCollocation){
         const base = slot==='plain' ? plainPool(rid) : LEX.nature;
         const linked = VERB_OBJECT[prevSlot].filter(w=>base.includes(w));
-        // 搭配表中没有合法词 → 此模板作废换一个，绝不退回通用池（避免乱搭配）
-        pool = linked;
-      } else if(slot==='rhyme' && prevSlot && RHYME_VERB_OBJ[prevSlot]){
-        const linked = RHYME_VERB_OBJ[prevSlot].filter(w=>RHYME_WORDS[rid].includes(w));
-        pool = linked;   // 无合法词则模板作废
+        pool = linked;   // 搭配表中无合法词 → 模板作废
+      } else if(slot==='rhyme' && prevSlot && RHYME_VERB_OBJ[prevSlot] && !relaxCollocation){
+        let linked = RHYME_VERB_OBJ[prevSlot].filter(w=>RHYME_WORDS[rid].includes(w));
+        // 放宽：搭配表在本韵无合法词时，从全韵部词库按「末字属于本韵」现筛，
+        // 只要末字是韵字即可（古诗中动词宾语本就灵活）
+        if(!linked.length){
+          linked = RHYME_WORDS[rid].filter(w=>{
+            const base = VERB_OBJECT[prevSlot]||[];
+            return base.some(b=>b[0]===w[0]||b[1]===w[1]||b.includes(w[1]));
+          });
+        }
+        pool = linked;   // 仍无合法词则模板作废
       } else if(slot==='rhyme') pool = RHYME_WORDS[rid];
       else if(slot==='plain') pool = plainPool(rid);
       else pool = LEX[slot];
@@ -298,9 +307,12 @@ function genLine(ctx, opts){
       let cand = pool.filter(w=>{
         if(internalDup(w)) return false;
         if(isFirst && forbidFirst && w[0]===forbidFirst) return false;
-        for(const c of w) if(used.has(c)) return false;
-        const shared = [...w].filter(c=>prev.has(c)).length;
-        if(!allowRepeat && shared>1) return false;
+        for(const c of w) if(used.has(c)) return false;              // 本句内不重复
+        // ★ 全诗去重：统计该词与全诗已用字的重合数
+        const gShared = [...w].filter(c=>global.has(c)).length;
+        if(!allowRepeat && gShared > maxGlobal - globalRepeats) return false;
+        // 严格模式(maxGlobal=0)：整词用过也直接排除（不放行）
+        if(!allowRepeat && maxGlobal===0 && ctx.usedWords.has(w)) return false;
         if(isLast){
           const last = w[w.length-1];
           if(needRhyme && !rhymeSet.has(last)) return false;
@@ -314,10 +326,9 @@ function genLine(ctx, opts){
         let weight = 1;
         if(ctx.profile.topicWords.has(w)) weight += 2.5;
         for(const c of ctx.profile.chars) if(w.includes(c)) weight += 1.5;
-        // 本诗中已用过的词大幅降权（避免「归路」「暮云」刷屏）
         if(ctx.usedWords.has(w)) weight *= 0.08;
-        const shared = [...w].filter(c=>prev.has(c)).length;
-        if(shared===1) weight *= 0.12;
+        const gShared = [...w].filter(c=>global.has(c)).length;
+        if(gShared>0) weight *= 0.1;   // 优先选全诗没用过的字
         return weight;
       });
       const total = weights.reduce((a,b)=>a+b,0);
@@ -325,7 +336,10 @@ function genLine(ctx, opts){
       for(let i=0;i<cand.length;i++){ r-=weights[i]; if(r<=0){ pick=cand[i]; break; } }
       parts.push(pick);
       ctx.usedWords.add(pick);
-      for(const c of pick) used.add(c);
+      for(const c of pick){
+        if(global.has(c)) globalRepeats++;
+        used.add(c);
+      }
     }
     if(!ok) continue;
 
@@ -334,7 +348,7 @@ function genLine(ctx, opts){
     const last = line[len-1];
     if(needRhyme && !rhymeSet.has(last)) continue;
     if(!needRhyme && charRhyme[last]===rid) continue;
-    if(!allowRepeat && prevLine && sharedChars(line, prevLine)>1) continue;
+    if(!allowRepeat && globalRepeats>maxGlobal) continue;
     if(!allowRepeat && copyLen(line)>=3) continue;
     return {line, tpl:tpl.join('+')};
   }
@@ -355,19 +369,20 @@ function validate(poem, form, rhymeId){
     const dup=Object.entries(c).filter(([,n])=>n>=2).map(([x])=>x);
     if(dup.length) issues.push(`第${i+1}句有重字「${dup.join('')}」`);
   });
-  for(let i=1;i<4;i++){
-    const sh = sharedChars(poem[i-1], poem[i]);
-    if(sh>1) issues.push(`第${i}、${i+1}句重复 ${sh} 字`);
-  }
-  return {ok:issues.filter(x=>!x.includes('重字')).length===0, rhymeOK, rhymeId:r2, issues};
+  // ★ 全诗级去重：统计任何字在整首诗中出现的次数
+  const globalCount = {};
+  poem.join('').split('').forEach(c=>globalCount[c]=(globalCount[c]||0)+1);
+  const repeated = Object.entries(globalCount).filter(([,n])=>n>1).map(([c,n])=>c+'×'+n);
+  if(repeated.length) issues.push(`全诗重复用字：${repeated.join(' ')}`);
+  return {ok:issues.filter(x=>!x.includes('重字')).length===0, rhymeOK, rhymeId:r2, issues, repeated};
 }
 
 /* ---------- 9. 主入口 ---------- */
-function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=true, mode='collage'}={}){
+function generatePoemOnce({topic='', form=5, rhymeId=null, seed=Date.now(), revise=true, mode='collage'}={}){
   const rng = rngFrom(seed);
   const profile = themeProfile(topic, form);
   const loose = mode==='stat';   // 对比模式：放宽相邻句去重与防抄约束
-  const ctx = {rng, profile, usedWords:new Set(), loose};
+  const ctx = {rng, profile, usedWords:new Set(), loose, globalChars:new Set()};
   const pool = CORPUS.filter(p=>p.f===form);
   let rid = rhymeId && rhymePool[rhymeId] ? rhymeId : pool[Math.floor(rng()*pool.length)].r;
   if(!RHYME_WORDS[rid] || RHYME_WORDS[rid].length<3) rid = 'ang';
@@ -376,45 +391,92 @@ function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=t
   const seedPoem = seeded.length ? seeded[Math.floor(rng()*seeded.length)] : pool[Math.floor(rng()*pool.length)];
 
   let poem = [], trace = [], revisions = [];
+  // 渐进严格度：先试全诗零重复(maxGlobal=0)，失败再放宽到 1、2
+  // 尝试梯度：① 严格搭配+零重复 → ② 放宽搭配+零重复 → ③ 放宽搭配+1字重复
+  const plans = loose
+    ? [{mg:2, relax:true}]
+    : [{mg:0,relax:false},{mg:0,relax:true},{mg:0,relax:true},{mg:1,relax:true}];
   for(let i=0;i<4;i++){
     const needRhyme = (i===1||i===3);
-    const res = genLine(ctx,{len:form, needRhyme, rid, prevLine:poem[i-1]||null, allowRepeat:loose}) ||
-                genLine(ctx,{len:form, needRhyme, rid, prevLine:poem[i-1]||null, allowRepeat:true});
-    const line = res ? res.line : (needRhyme ? '庭前落'+RHYME_WORDS[rid][0] : '秋夜染'+LEX.nature[0]);
+    let res = null;
+    for(const plan of plans){
+      res = genLine(ctx,{len:form, needRhyme, rid, allowRepeat:false, maxGlobal:plan.mg, relaxCollocation:plan.relax});
+      if(res) break;
+    }
+    if(!res) res = genLine(ctx,{len:form, needRhyme, rid, allowRepeat:true});
+    // 兜底句若与前文重复，手动换词生成不重复的
+    let line = res ? res.line : (needRhyme ? '庭前落'+RHYME_WORDS[rid][0] : '秋夜染'+LEX.nature[0]);
+    if(!loose){
+      for(let fix=0; fix<40; fix++){
+        const rep = Object.entries(line.split('').reduce((o,c)=>(o[c]=(o[c]||0)+1,o),{}))
+          .filter(([,n])=>n>1).map(([c])=>c);
+        const crossDup = [...line].some(c=>ctx.globalChars.has(c));
+        if(!rep.length && !crossDup) break;
+        const again = genLine(ctx,{len:form, needRhyme, rid, allowRepeat:false, maxGlobal:0, relaxCollocation:true});
+        if(!again) break;
+        line = again.line;
+      }
+    }
     poem.push(line);
+    for(const c of line) ctx.globalChars.add(c);   // ★ 加入全诗用字集
     trace.push({line:i+1, text:line, seed:res?res.tpl:'兜底', rhyme:needRhyme?(RHYME_LABEL[rid]||rid):'—'});
   }
 
   if(revise){
-    for(let round=0; round<3; round++){
+    for(let round=0; round<4; round++){
       const check = validate(poem, form, rid);
       const targets = [];
-      for(let i=0;i<4;i++){
+      // ① 全诗重复字：找出重复字所在句，重写（优先）
+      if(check.repeated && check.repeated.length){
+        const dupChars = check.repeated.map(s=>s[0]);
+        poem.forEach((l,i)=>{ if([...l].some(c=>dupChars.includes(c)))
+          targets.push({i, why:'全诗重复用字「'+dupChars.join('')+'」，换句避开'}); });
+      }
+      // ② 照抄
+      if(!targets.length) for(let i=0;i<4;i++){
         if(copyLen(poem[i])>=3) targets.push({i, why:'与语料重合 '+copyLen(poem[i])+' 字，避开现成诗句'});
       }
-      if(!targets.length) for(let i=1;i<4;i++){
-        if(sharedChars(poem[i-1],poem[i])>1) targets.push({i, why:'与上一句重复用字，重写'});
-      }
+      // ③ 韵脚
       if(!targets.length && !check.rhymeOK) targets.push({i:3, why:'韵脚不一致，重新约束生成'});
       if(!targets.length) break;
-      for(const t of targets.slice(0,3)){
+
+      // 去重：同一句只重写一次
+      const seen = new Set();
+      const unique = targets.filter(t=>{ if(seen.has(t.i)) return false; seen.add(t.i); return true; });
+      for(const t of unique.slice(0,4)){
         const i=t.i, oldLine=poem[i];
         const needRhyme=(i===1||i===3);
-        const res = genLine(ctx,{len:form, needRhyme, rid, prevLine:poem[i-1]||null, forbidFirst:oldLine[0]}) ||
-                    genLine(ctx,{len:form, needRhyme, rid, prevLine:poem[i-1]||null, allowRepeat:true});
+        // ★ 从零重建全诗用字集：只放其他三句的字，本句旧字全部释放
+        ctx.globalChars.clear();
+        poem.forEach((l,j)=>{ if(j!==i) for(const c of l) ctx.globalChars.add(c); });
+        let res=null;
+        for(const plan of [{mg:0,relax:false},{mg:0,relax:true},{mg:0,relax:true},{mg:1,relax:true}]){
+          res = genLine(ctx,{len:form, needRhyme, rid, allowRepeat:false, maxGlobal:plan.mg,
+                             relaxCollocation:plan.relax, forbidFirst:oldLine[0]});
+          if(res) break;
+        }
+        if(!res) res = genLine(ctx,{len:form, needRhyme, rid, allowRepeat:true});
         if(res && res.line!==oldLine){
           poem[i]=res.line;
+          for(const c of res.line) ctx.globalChars.add(c);
           trace[i]={line:i+1, text:res.line, seed:res.tpl, rhyme:needRhyme?(RHYME_LABEL[rid]||rid):'—'};
           revisions.push({round:round+1, line:i+1, from:oldLine, to:res.line, reason:t.why});
+        }else{
+          for(const c of oldLine) ctx.globalChars.add(c);  // 重写失败，还回去
         }
       }
     }
   }
   const e2=poem[1].slice(-1), fr=charRhyme[e2];
   if(fr && charRhyme[poem[3].slice(-1)]!==fr){
-    const wp=(RHYME_WORDS[fr]||[]).filter(w=>!poem[3].includes(w[w.length-1]));
-    const arr=wp.length?wp:rhymeArr(fr).map(c=>'寒'+c);
-    poem[3]=poem[3].slice(0, form-arr[0].length)+arr[0];
+    // 重建用字集（不含第4句），挑一个同韵且不与全诗重复的末字
+    const others = new Set();
+    poem.slice(0,3).join('').split('').forEach(c=>others.add(c));
+    const last3 = poem[3].slice(0,-1);
+    for(const c of last3) others.add(c);
+    const candidates = rhymeArr(fr).filter(c=>!others.has(c));
+    const rep = candidates.length ? candidates[Math.floor(rng()*candidates.length)] : rhymeArr(fr)[0];
+    poem[3] = last3 + rep;
     revisions.push({round:9, line:4, from:'（韵脚不合）', to:poem[3], reason:'强制对齐到第 2 句韵部'});
   }
 
@@ -433,6 +495,25 @@ function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=t
     coverage, cooc:profile.topCooc, originality, overlaps,
     seedPoem:seedPoem.l.join('，')
   };
+}
+
+/* ---------- 10. 对外入口：保证全诗零重复（失败换种子重试） ---------- */
+function poemHasRepeat(poem){
+  const seen = new Set();
+  for(const c of poem.join('')){ if(seen.has(c)) return true; seen.add(c); }
+  return false;
+}
+function generatePoem(opts={}){
+  let r = generatePoemOnce(opts);
+  // 严格模式：若仍有重复字，换种子重试（最多 4 次）
+  if(opts.mode!=='stat'){
+    for(let attempt=1; attempt<=4 && poemHasRepeat(r.poem); attempt++){
+      const retried = generatePoemOnce({...opts, seed:(opts.seed||Date.now()) + attempt*7919});
+      // 选重复更少的结果
+      if(!poemHasRepeat(retried.poem)){ r = retried; break; }
+    }
+  }
+  return r;
 }
 
 if(typeof module!=='undefined') module.exports = {generatePoem, validate, CORPUS, RHYME_LABEL, rhymePool, LEX, RHYME_WORDS};

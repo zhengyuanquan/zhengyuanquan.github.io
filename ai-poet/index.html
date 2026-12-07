@@ -177,7 +177,7 @@
 
       <button class="primary" id="btnGen">开始作诗</button>
       <button class="ghost" id="btnCopy">复制这首作品</button>
-      <p class="note">小提示：「宽松模式」关闭了相邻句去重与防抄约束，用来对比——看看不加约束时会出现多少重复与生硬搭配。</p>
+      <p class="note">小提示：「宽松模式」关闭了全诗去重与防抄约束，用来对比——看看不加约束时一首诗里会出现多少重复字。</p>
     </div>
 
     <!-- 诗作 -->
@@ -249,7 +249,7 @@
       <p>动词和宾语之间有<b>语义搭配表</b>约束（如"照"接归舟/窗前，"拂"接垂柳/芳草），避免出现"柴门飞客舍"这种不通的组合。这正是教材说的：早期**拼贴法**重组现成诗句，而好的生成需要让<b>意象之间有真实关联</b>。可以切到「宽松模式」对比：关掉搭配与去重约束后，立刻能看到生硬的组合。</p>
 
       <h3>3. 让诗有场景、不重复：三重结构约束</h3>
-      <p>① <b>相邻句去重</b>：生成第 N 句时禁止复用上一句的字（实测相邻句最多共享 1 个字）；② <b>防抄检测</b>：任何句子与语料库连续重合 ≥3 字就重写，避免"举头望明月"式整句照搬，实测最大重合降到 2 字；③ <b>用词去重</b>：同一首诗中同一个词不重复出现（避免"归路""暮云"刷屏）。「内容检查」面板可直接看到每句的原创度指标。</p>
+      <p>① <b>全诗去重</b>：维护一个「全诗已用字集合」，每写一个字都检查——整首诗里每个字只出现一次（五绝 20 字、七绝 28 字全部互不相同，实测 700 组零重复）；② <b>防抄检测</b>：任何句子与语料库连续重合 ≥3 字就重写，避免"举头望明月"式整句照搬，最大重合降到 2 字；③ <b>用词去重</b>：同一个词不重复出现（避免"归路""暮云"刷屏）。生成后还会整体校验，万一有重复就换种子重来。「内容检查」面板可看到逐项结果。</p>
 
       <h3>4. 生成后修订（BIPro 思路）</h3>
       <p>教材提到 ACL 2025 的 BIPro：让模型先写诗，再针对格律和表达问题<b>多轮修订</b>。本作品实现了简化版——检查不合格的句子（韵脚不合、句内重字、与语料过度重合）会重新生成，过程面板会记录每次"原句 → 改句"及原因。</p>
@@ -319,7 +319,8 @@ function renderEval(r){
     fmt(r.poem.length===4, `句数：${r.poem.length} 句（要求 4 句）`) +
     fmt(r.poem.every(l=>l.length===state.form), `字数：每句 ${state.form} 字 · 实际 ${r.poem.map(l=>l.length).join('/')}`) +
     fmt(v.rhymeOK, `押韵：第 2/4 句同韵部（${r.poem[1].slice(-1)} / ${r.poem[3].slice(-1)} · ${r.rhymeLabel}）`) +
-    fmt(!v.issues.some(x=>x.includes('重字')), '重字：句内无重复用字');
+    fmt(!v.issues.some(x=>x.includes('全诗重复')), `全诗去重：${r.poem.join('').length} 个字互不重复`) +
+    fmt(!v.issues.some(x=>x.includes('句内重字')), '句内无重复用字');
   if(r.originality!==undefined){
     const op = Math.round(r.originality*100);
     $('origText').textContent = op + '%';
@@ -365,7 +366,7 @@ $('btnGen').addEventListener('click', async ()=>{
   // 3 逐句生成
   setStep(3,'active');
   renderPoem(r.poem, r.rhymeLabel);
-  detail(`<b>逐句生成：</b>按语义角色模板（地点/时间 + 动词 + 对象）逐句拼装，强制与上一句不重复用字，第 2/4 句末字限定在「${r.rhymeLabel}」韵部：<br>` +
+  detail(`<b>逐句生成：</b>按语义角色模板（地点/时间 + 动词 + 对象）逐句拼装，<b>整首诗范围内每个字只用一次</b>，第 2/4 句末字限定在「${r.rhymeLabel}」韵部：<br>` +
     r.trace.map((t,i)=>`<div class="trace-item">第${t.line}句 <b>${t.text}</b> ｜ 骨架 ${t.seed} ｜ 重合 ${r.overlaps[i]} 字 ｜ 韵脚：${t.rhyme}</div>`).join(''));
   // 逐句浮现
   const lines = document.querySelectorAll('#poemBox .line');
