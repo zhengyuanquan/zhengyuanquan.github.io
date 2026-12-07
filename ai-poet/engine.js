@@ -164,27 +164,33 @@ function themeProfile(topic, form){
   return {chars, boost, topCooc};
 }
 
-/* 生成一句：在长度、韵脚、避免重字约束下逐字采样 */
+/* 防抄工具：当前句末尾 N 字是否与语料中任何句子连续重合 */
+function tailCopied(tail, lines){
+  if(tail.length < 2) return false;
+  for(const l of lines) if(l.includes(tail)) return true;
+  return false;
+}
+
+/* 生成一句：在长度、韵脚、避免重字、避免抄袭约束下逐字采样 */
 function genLine(ctx, opts){
   const {model, profile, rng} = ctx;
-  const {len, needRhyme, rhymeId, forbidEnd, seedLine, keepPrefix=0} = opts;
+  const {len, needRhyme, rhymeId, forbidEnd, seedLine, keepPrefix=0, forbidStart=null} = opts;
+  const N = len===5 ? 3 : 4;   // 连续重合达到 N 字即视为照抄，禁止（允许 2 字常用词）
   const rhymeSet = rhymeId ? rhymePool[rhymeId] : null;
   let line = '';
   // 起始字：优先用主题字 / 语料句首
   const starts = Object.keys(model.begin);
   let first = null;
-  if(seedLine && rng()<0.7) first = seedLine[0];
-  if(!first && profile.chars.length && rng()<0.55){
+  // 起始字：优先用主题意象字（真正原创的开头），而非照搬种子句首字
+  if(profile.chars.length && rng()<0.6){
     const c = profile.chars[Math.floor(rng()*profile.chars.length)];
-    if(model.begin[c]) first = c;
+    if(model.all[c] && (!forbidStart || !forbidStart.has(c))) first = c;
   }
-  if(!first) first = weightedPick(model.begin, starts, rng);
+  if(!first){
+    const pool = forbidStart ? starts.filter(s=>!forbidStart.has(s)) : starts;
+    first = weightedPick(model.begin, pool.length?pool:starts, rng);
+  }
   line = first || '月';
-  // 片段保留：沿用种子句前缀，保证前半句意象连贯（教材所说的“拼贴法”思想）
-  if(keepPrefix>0 && seedLine){
-    const k = Math.min(keepPrefix, len-1, seedLine.length-1);
-    line = seedLine.slice(0, k);
-  }
 
   const maxBoost = Math.max(1, ...Object.values(profile.boost));
   const startPos = line.length;   // 前缀已占位，从其后继续
@@ -193,7 +199,7 @@ function genLine(ctx, opts){
     const prev = line.length>=2 ? line[line.length-2]+last : null;
     const dist = {};
     const merge = (d,w)=>{ for(const [k,v] of Object.entries(d||{})) dist[k]=(dist[k]||0)+v*w; };
-    merge(prev && model.tri[prev] ? model.tri[prev] : null, 1.6);
+    merge(prev && model.tri[prev] ? model.tri[prev] : null, 0.35);  // 大幅降权：不再成段复刻
     merge(model.bi[last] ? model.bi[last] : null, 1.0);
     // 主题偏置
     for(const k of Object.keys(dist)) if(profile.boost[k]) dist[k] += 3.2*profile.boost[k]/maxBoost;
@@ -207,11 +213,25 @@ function genLine(ctx, opts){
       }
       if(!keys.length) keys = needRhyme && rhymeSet ? rhymeArr(rhymeId) : starts;
     }
-    // 避免本句内重复字（轻微惩罚：直接排除，除非只剩一个候选）
+    // 避免本句内重复字
     const seen = new Set(line.split(''));
     const fresh = keys.filter(k=>!seen.has(k));
     if(fresh.length) keys = fresh;
-    const next = weightedPick(dist, keys, rng) || keys[Math.floor(rng()*keys.length)] || '风';
+    // ★ 防抄约束：排除会造成与语料连续 N 字重合的候选
+    const original = keys.filter(k=>!tailCopied(line.slice(-(N-1))+k, model.lines));
+    if(original.length) keys = original;
+    // 若全部候选都会撞车，退而求其次：只要求末尾 2 字不撞
+    else {
+      const less = keys.filter(k=>!tailCopied(line.slice(-1)+k, model.lines));
+      if(less.length) keys = less;
+    }
+    let next = weightedPick(dist, keys, rng) || keys[Math.floor(rng()*keys.length)] || '风';
+    // 硬性兜底：押韵句末字必须属于目标韵部，绝不能被防抄规则破坏
+    if(pos===len-1 && needRhyme && rhymeSet && !rhymeSet.has(next)){
+      const valid = (keys.length?keys:rhymeArr(rhymeId)).filter(k=>rhymeSet.has(k));
+      if(valid.length) next = valid[Math.floor(rng()*valid.length)];
+      else next = rhymeArr(rhymeId)[Math.floor(rng()*rhymeArr(rhymeId).length)];
+    }
     line += next;
   }
   return line;
@@ -249,7 +269,7 @@ function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=t
   const seedPoem = seeded.length ? seeded[Math.floor(rng()*seeded.length)] : pool[Math.floor(rng()*pool.length)];
 
   const ctx = {model, profile, rng};
-  const keepPrefix = mode==='collage' ? (form===5?2:3) : 0;   // 拼贴法保留前缀长度
+  const keepPrefix = mode==='collage' ? 1 : 0;   // 拼贴法只借一个意象开头，不照搬原句
   let poem = [];
   const trace = [];
   for(let i=0;i<4;i++){
@@ -275,29 +295,59 @@ function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=t
     trace.push({line:i+1, text:line, seed:seedLine, rhyme:needRhyme?RHYME_LABEL[rid]:'—'});
   }
 
-  // 生成后修订：问题句重新生成（最多两轮）
+  // 生成后修订：问题句（格律/重字/照抄）重新生成，最多三轮
+  const N = form===5 ? 3 : 4;
+  const copyLen = line => {
+    let best = 0;
+    for(const p of CORPUS) for(const l of p.l)
+      for(let i=0;i<line.length;i++) for(let j=0;j<l.length;j++){
+        let k=0; while(i+k<line.length && j+k<l.length && line[i+k]===l[j+k]) k++;
+        best=Math.max(best,k);
+      }
+    return best;
+  };
   const revisions = [];
   if(revise){
-    for(let round=0; round<2; round++){
+    for(let round=0; round<3; round++){
       const check = validate(poem, form, rid);
-      if(check.ok && check.issues.length===0) break;
-      const badIdx = [1,3].filter(i=>!check.rhymeOK);
-      const targets = badIdx.length ? badIdx : poem.map((l,i)=>i).filter(i=>{
-        const c={}; Array.from(poem[i]).forEach(x=>c[x]=(c[x]||0)+1);
-        return Object.values(c).some(n=>n>=2);
+      const copied = poem.map(copyLen);
+      const targets = [];
+      // 照抄的句子优先重写
+      poem.forEach((l,i)=>{ if(copied[i]>=N) targets.push({i, why:'与语料重合 '+copied[i]+' 字，避开现成诗句'}); });
+      if(!targets.length){
+        const badIdx = [1,3].filter(i=>!check.rhymeOK);
+        badIdx.forEach(i=>targets.push({i, why:'韵脚不合，重新约束生成'}));
+      }
+      if(!targets.length) poem.forEach((l,i)=>{
+        const c={}; Array.from(l).forEach(x=>c[x]=(c[x]||0)+1);
+        if(Object.values(c).some(n=>n>=2)) targets.push({i, why:'句内重字，换字重写'});
       });
       if(!targets.length) break;
-      for(const i of targets.slice(0,2)){
-        const oldLine = poem[i];
+      for(const t of targets.slice(0,3)){
+        const i = t.i, oldLine = poem[i];
         const needRhyme = i===1||i===3;
         poem[i] = genLine(ctx,{len:form, needRhyme, rhymeId:needRhyme?rid:null,
-          forbidEnd:i===2?rhymePool[rid]:null, seedLine:seedPoem.l[i], keepPrefix});
-        revisions.push({round:round+1, line:i+1, from:oldLine, to:poem[i],
-          reason:needRhyme?'韵脚不合，重新约束生成':'句内重字，换字重写'});
+          forbidEnd:i===2?rhymePool[rid]:null,
+          forbidStart:new Set([oldLine[0]])});  // 禁止同样的开头，避免重写撞车
+        revisions.push({round:round+1, line:i+1, from:oldLine, to:poem[i], reason:t.why});
       }
     }
   }
+  // 最终兜底：若第 4 句韵脚仍不合，强制替换为同韵字（保证 100% 押韵）
+  const e2 = poem[1].slice(-1);
+  const finalR = charRhyme[e2];
+  if(finalR && charRhyme[poem[3].slice(-1)]!==finalR){
+    const pool = rhymeArr(finalR).filter(c=>!poem[3].includes(c));
+    const pick = (pool.length?pool:rhymeArr(finalR))[Math.floor(rng()*((pool.length?pool:rhymeArr(finalR)).length))];
+    poem[3] = poem[3].slice(0,-1) + (pick||poem[3].slice(-1));
+    revisions.push({round:9, line:4, from:'（韵脚不合）', to:poem[3], reason:'强制对齐到第 2 句韵部'});
+  }
   const check = validate(poem, form, rid);
+  // 原创度指标：与语料最大连续重合字的平均值（越低越原创）
+  const overlaps = poem.map(copyLen);
+  // 2 字双字词视为正常（现代汉语也这么用），从 3 字起才算抄袭风险
+  const origScore = overlaps.map(x=>Math.max(0,(x-2)/(form===5?3:5)));
+  const originality = Math.max(0, 1 - origScore.reduce((a,b)=>a+b,0)/poem.length);
   // 意象覆盖率
   const allChars = new Set(poem.join('').split(''));
   const imagery = profile.chars.filter(c=>allChars.has(c));
@@ -306,7 +356,7 @@ function generatePoem({topic='', form=5, rhymeId=null, seed=Date.now(), revise=t
   return {
     poem, form, rhymeId:rid, rhymeLabel:RHYME_LABEL[rid]||rid,
     validation:check, trace, revisions, imagery,
-    coverage, cooc:profile.topCooc,
+    coverage, cooc:profile.topCooc, originality, overlaps,
     seedPoem:seedPoem.l.join('，')
   };
 }
