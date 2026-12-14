@@ -35,10 +35,10 @@
   .theme-box button.on{background:var(--primary);color:#fff}
 
   /* 背景左上角太阳特效：红心 + 黄色旋转光环，仅日间显示；位于内容之下可被遮挡 */
-  .sun{position:fixed;top:-90px;left:-90px;width:300px;height:300px;z-index:0;pointer-events:none;opacity:0;transform:scale(.4) rotate(-45deg);transform-origin:top left;transition:opacity .9s ease,transform .9s cubic-bezier(.34,1.56,.64,1)}
-  [data-theme="light"] .sun{opacity:.9;transform:scale(1) rotate(0)}
-  .sun-core{position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffab6b,#f5451f 62%,#cc2409);box-shadow:0 0 40px rgba(255,90,30,.7),0 0 90px rgba(255,150,50,.45)}
-  .sun-ring{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffcc33 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,transparent 56%,#000 57%);mask:radial-gradient(circle,transparent 56%,#000 57%);animation:sun-spin 18s linear infinite}
+  .sun{position:fixed;top:-90px;left:-90px;width:300px;height:300px;z-index:5;pointer-events:none;opacity:0;transform:scale(.4) rotate(-45deg);transform-origin:top left;transition:opacity .9s ease,transform .9s cubic-bezier(.34,1.56,.64,1)}
+  [data-theme="light"] .sun{opacity:1;transform:scale(1) rotate(0)}
+  .sun-core{position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffab6b,#f5451f 62%,#cc2409);box-shadow:0 0 40px rgba(255,90,30,.7),0 0 90px rgba(255,150,50,.45);opacity:.95}
+  .sun-ring{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffcc33 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,transparent 56%,#000 57%);mask:radial-gradient(circle,transparent 56%,#000 57%);animation:sun-spin 18s linear infinite;opacity:.42}
   @keyframes sun-spin{to{transform:rotate(360deg)}}
 
   /* 主题切换时的震动效果 */
