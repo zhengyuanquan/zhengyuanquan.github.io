@@ -212,8 +212,19 @@ const TOPIC_EXPAND = {
   '风':['清风','秋风','晚风','长空','飞花','落叶'],
   '花':['飞花','落梅','花开','芳草','垂柳','春晓'],
   '雨':['夜雨','烟雾','风雨','雨后','寒露','青苔'],
-  '校':['庭前','窗前','小楼','清晨','晓来'],
-  '青':['芳草','远山','春草','长空','碧波']
+  '细':['细雨','微风','轻烟','落花','微雨'],
+  '校':['庭前','窗前','小楼','清晨','晓来','书院','学舍','书斋'],
+  '园':['庭前','故园','柴门','花间','芳园','小园'],
+  '青':['芳草','远山','春草','长空','碧波','青山','青苔'],
+  '春':['飞花','落梅','芳草','垂柳','燕来','花开','春晓','春风','新春','春枝'],
+  '宵':['深夜','夜半','更深','良宵','春宵'],
+  '梦':['客梦','归梦','旧梦','春梦','梦境'],
+  '江':['寒江','大江','江流','江上','渡口','孤舟'],
+  '天':['长天','长空','远天','碧空','云天'],
+  '云':['暮云','白云','孤云','寒云','云影'],
+  '星':['疏星','晓星','孤星','星辰','星河'],
+  '酒':['美酒','清酒','离觞','酒杯','酌酒'],
+  '愁':['离愁','乡愁','闲愁','客愁','愁肠']
 };
 
 /* ---------- 6. 工具函数 ---------- */
@@ -276,6 +287,7 @@ function genLine(ctx, opts){
     const parts = [];
     let ok = true;
     let globalRepeats = 0;                       // 本句已用掉的重字额度
+    const hitPending = new Set();                // 本句命中的主题字（成功才提交）
 
     for(let si=0; si<tpl.length; si++){
       const slot = tpl[si];
@@ -326,6 +338,11 @@ function genLine(ctx, opts){
         let weight = 1;
         if(ctx.profile.topicWords.has(w)) weight += 2.5;
         for(const c of ctx.profile.chars) if(w.includes(c)) weight += 1.5;
+        // ★ 主题锚定：含「尚未命中的主题字」的词获得强加权，
+        //   让主题意象优先落地；命中后从 pendingChars 移除，避免同一字反复占槽
+        if(ctx.pendingChars){
+          for(const c of w) if(ctx.pendingChars.has(c)) weight += 9;
+        }
         if(ctx.usedWords.has(w)) weight *= 0.08;
         const gShared = [...w].filter(c=>global.has(c)).length;
         if(gShared>0) weight *= 0.1;   // 优先选全诗没用过的字
@@ -339,6 +356,7 @@ function genLine(ctx, opts){
       for(const c of pick){
         if(global.has(c)) globalRepeats++;
         used.add(c);
+        if(ctx.pendingChars && ctx.pendingChars.has(c)) hitPending.add(c); // 待提交
       }
     }
     if(!ok) continue;
@@ -350,6 +368,8 @@ function genLine(ctx, opts){
     if(!needRhyme && charRhyme[last]===rid) continue;
     if(!allowRepeat && globalRepeats>maxGlobal) continue;
     if(!allowRepeat && copyLen(line)>=3) continue;
+    // 整句通过全部校验，才把命中的主题字从待定集移除
+    if(ctx.pendingChars) for(const c of hitPending) ctx.pendingChars.delete(c);
     return {line, tpl:tpl.join('+')};
   }
   return null;
@@ -382,7 +402,9 @@ function generatePoemOnce({topic='', form=5, rhymeId=null, seed=Date.now(), revi
   const rng = rngFrom(seed);
   const profile = themeProfile(topic, form);
   const loose = mode==='stat';   // 对比模式：放宽相邻句去重与防抄约束
-  const ctx = {rng, profile, usedWords:new Set(), loose, globalChars:new Set()};
+  // pendingChars：本轮尚未进入诗句的主题字，用于锚定，保证主题意象真正落地
+  const ctx = {rng, profile, usedWords:new Set(), loose, globalChars:new Set(),
+               pendingChars:new Set(profile.chars)};
   const pool = CORPUS.filter(p=>p.f===form);
   let rid = rhymeId && rhymePool[rhymeId] ? rhymeId : pool[Math.floor(rng()*pool.length)].r;
   if(!RHYME_WORDS[rid] || RHYME_WORDS[rid].length<3) rid = 'ang';
@@ -504,12 +526,28 @@ function poemHasRepeat(poem){
   return false;
 }
 function generatePoem(opts={}){
+  // 严格模式：生成多个候选，优先挑「主题契合度高 + 无重复 + 原创度高」的
+  if(opts.mode!=='stat'){
+    const base = opts.seed || Date.now();
+    let best = null, bestScore = -Infinity;
+    for(let k=0; k<14; k++){
+      let cand = generatePoemOnce({...opts, seed: base + k*7919});
+      // 若仍有重复字，换种子再试（同一候选内）
+      for(let a=1; a<=3 && poemHasRepeat(cand.poem); a++){
+        cand = generatePoemOnce({...opts, seed: base + k*7919 + a*104729});
+      }
+      if(poemHasRepeat(cand.poem)) continue; // 有重复的候选直接淘汰
+      // 评分：覆盖率权重最高，其次原创度、无照抄
+      const score = cand.coverage*100 + (cand.originality||0)*8 - cand.validation.repeated.length*50;
+      if(score > bestScore){ bestScore = score; best = cand; }
+    }
+    if(best) return best;
+    // 极端情况：全部候选都有重复，退回原逻辑
+  }
   let r = generatePoemOnce(opts);
-  // 严格模式：若仍有重复字，换种子重试（最多 4 次）
   if(opts.mode!=='stat'){
     for(let attempt=1; attempt<=4 && poemHasRepeat(r.poem); attempt++){
       const retried = generatePoemOnce({...opts, seed:(opts.seed||Date.now()) + attempt*7919});
-      // 选重复更少的结果
       if(!poemHasRepeat(retried.poem)){ r = retried; break; }
     }
   }
