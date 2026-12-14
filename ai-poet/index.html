@@ -220,16 +220,13 @@
     transition:opacity .35s,transform .35s;pointer-events:none
   }
   .recite-card.show{opacity:1;transform:none}
-  /* 气泡小尖角（指向桌宠） */
+  /* 气泡小尖角：水平位置由 --tail-x 动态控制，对准诗人的头 */
   .recite-card::after{
-    content:"";position:absolute;bottom:-8px;left:auto;right:22px;width:14px;height:14px;
+    content:"";position:absolute;bottom:-8px;left:var(--tail-x,40px);width:14px;height:14px;
     background:#f8f8f6;border-right:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);
-    transform:rotate(45deg)
+    transform:translateX(-50%) rotate(45deg)
   }
-  .rc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
-  .rc-title{font-size:12px;font-weight:600;color:var(--ink);letter-spacing:1px}
-  .rc-author{font-size:10px;color:var(--ink3)}
-  .rc-lines{font-size:15px;line-height:1.9;letter-spacing:1px;color:var(--ink)}
+  .rc-lines{font-size:15px;line-height:1.9;letter-spacing:1px;color:var(--ink);padding:2px 0}
   .rc-lines p{margin:0}
   .rc-lines .rc-origin{font-size:10px;color:var(--ink3);margin-top:6px;letter-spacing:0}
   @media(prefers-reduced-motion:reduce){.recite-card{transition:none}}
@@ -478,7 +475,6 @@
 
   <!-- 桌宠背诗气泡（点一下换一首，5 秒后淡出） -->
   <div class="recite-card" id="reciteCard" aria-live="polite">
-    <div class="rc-head"><span class="rc-title" id="rcTitle">静夜思</span><span class="rc-author" id="rcAuthor">唐 · 李白</span></div>
     <div class="rc-lines" id="rcLines"></div>
   </div>
 
@@ -804,16 +800,20 @@ const POEMS = [
 
   function placeCard(){
     const pr = pet.getBoundingClientRect();
-    const cw = card.offsetWidth||260, ch = card.offsetHeight||110;
+    const cw = card.offsetWidth||260, ch = card.offsetHeight||90;
     // 放在桌宠左上侧，空间不够则放右上侧
     let x = pr.left - cw - 10;
     if(x < 8) x = pr.right + 10;
     if(x + cw > window.innerWidth - 8) x = Math.max(8, window.innerWidth - cw - 8);
-    let y = pr.top - ch + 30;
-    if(y < 8) y = pr.top + 10;
+    let y = pr.top - ch + 20;
+    if(y < 8) y = pr.top + 12;
     if(y + ch > window.innerHeight - 8) y = Math.max(8, window.innerHeight - ch - 8);
     card.style.left = x + 'px';
     card.style.top  = y + 'px';
+    // 尖角对准诗人的头（桌宠水平中心），限制在气泡范围内
+    const headX = pr.left + pr.width*0.5;
+    const tailX = Math.max(18, Math.min(cw-18, headX - x));
+    card.style.setProperty('--tail-x', tailX + 'px');
   }
 
   function recite(){
@@ -824,8 +824,6 @@ const POEMS = [
     const p = POEMS[idx];
     // 只取两句：短诗取前两句，长句词取前两句
     const two = p.l.slice(0,2);
-    $('rcTitle').textContent = p.t;
-    $('rcAuthor').textContent = p.a;
     $('rcLines').innerHTML = two.map(line=>`<p>${line}</p>`).join('') +
       `<p class="rc-origin">— 点我再背一首 —</p>`;
     placeCard();
