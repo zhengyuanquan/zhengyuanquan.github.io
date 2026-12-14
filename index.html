@@ -70,10 +70,17 @@
 
   footer{border-top:1px solid var(--border);background:var(--surface);padding:26px 20px;text-align:center;color:var(--muted);font-size:12px}
   footer a{color:var(--primary)}
+
+  /* 动态流星背景：固定铺满，位于正文之下，不拦截交互 */
+  #meteors{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .layout,footer{position:relative;z-index:1}
+
   @media(max-width:860px){.layout{grid-template-columns:1fr}.post{grid-template-columns:1fr}.thumb{width:100%;height:130px}.nav-links{gap:12px;font-size:13px}}
 </style>
 </head>
 <body>
+
+<canvas id="meteors" aria-hidden="true"></canvas>
 
 <header class="topbar">
   <nav class="nav">
@@ -174,6 +181,94 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
     if((localStorage.getItem('site-theme')||'auto')==='auto') apply('auto');
   });
+
+  /* ---------- 动态流星背景 ---------- */
+  (function(){
+    const canvas = document.getElementById('meteors');
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W=0, H=0, meteors=[], raf=null, last=0;
+
+    const rand = (a,b)=> a + Math.random()*(b-a);
+
+    function makeMeteor(){
+      // 方向集中在右下方，带一点随机倾角
+      const angle = rand(Math.PI*0.16, Math.PI*0.36);
+      const speed = rand(5, 12);
+      const len   = rand(90, 210);
+      const vlen  = Math.hypot(Math.cos(angle), Math.sin(angle));
+      return {
+        x: rand(-W*0.25, W*1.05),
+        y: rand(-H*0.35, H*0.25),
+        vx: Math.cos(angle)*speed/vlen,
+        vy: Math.sin(angle)*speed/vlen,
+        len,
+        w: rand(0.8, 1.9),
+        alpha: rand(0.25, 0.75),
+        wait: rand(0, 2600)
+      };
+    }
+
+    function init(){
+      const count = Math.max(6, Math.min(16, Math.round(W*H/95000)));
+      meteors = Array.from({length:count}, makeMeteor);
+    }
+
+    function resize(){
+      const dpr = Math.min(window.devicePixelRatio||1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W*dpr; canvas.height = H*dpr;
+      canvas.style.width = W+'px'; canvas.style.height = H+'px';
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      init();
+    }
+
+    // 跟随主题：深色用白光，浅色用淡蓝光且更柔和
+    function palette(){
+      return document.documentElement.dataset.theme === 'dark'
+        ? {r:255,g:255,b:255,a:1}
+        : {r:96,g:135,b:185,a:0.55};
+    }
+
+    function frame(now){
+      const dt = Math.min(now-last, 32)/16.67; // 归一化到 ~60fps
+      last = now;
+      ctx.clearRect(0,0,W,H);
+      const p = palette();
+
+      for(const m of meteors){
+        if(m.wait>0){ m.wait -= dt*16.67; continue; }
+        m.x += m.vx*dt; m.y += m.vy*dt;
+        const unit = m.len/Math.hypot(m.vx,m.vy);
+        const tx = m.x - m.vx*unit, ty = m.y - m.vy*unit;
+        const grad = ctx.createLinearGradient(m.x,m.y,tx,ty);
+        grad.addColorStop(0, `rgba(${p.r},${p.g},${p.b},${m.alpha*p.a})`);
+        grad.addColorStop(1, `rgba(${p.r},${p.g},${p.b},0)`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = m.w;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(tx,ty); ctx.stroke();
+        // 头部亮点
+        ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${m.alpha*p.a*0.9})`;
+        ctx.beginPath(); ctx.arc(m.x,m.y,m.w*1.3,0,Math.PI*2); ctx.fill();
+
+        if(m.x>W+m.len || m.y>H+m.len){
+          Object.assign(m, makeMeteor());
+          m.wait = rand(600, 4200);
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start(){ if(raf) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+    function stop(){ if(raf){ cancelAnimationFrame(raf); raf=null; } }
+
+    window.addEventListener('resize', resize, {passive:true});
+    document.addEventListener('visibilitychange', ()=> document.hidden ? stop() : start());
+    resize();
+    if(!reduce) start(); // 尊重「减少动态效果」系统设置
+  })();
 </script>
 </body>
 </html>
