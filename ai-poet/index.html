@@ -173,9 +173,21 @@
   }
   .poet-writer.dragging .pw-drag{opacity:0}
   .pw-pet{
-    width:100%;height:100%;object-fit:contain;display:block;
+    position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
     transform-origin:50% 92%;animation:pw-breathe 2.6s ease-in-out infinite;
-    filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.18));
+    opacity:0;transition:opacity .18s ease
+  }
+  .pw-idle{opacity:1}
+  /* 状态切换：按住=捋胡须，写诗=挥毫 */
+  .poet-writer.is-petting .pw-idle,
+  .poet-writer.is-writing .pw-idle{opacity:0}
+  .poet-writer.is-petting .pw-stroke,
+  .poet-writer.is-writing .pw-writing{opacity:1}
+  .poet-writer.is-writing .pw-writing{animation:pw-scribble .55s ease-in-out infinite}
+  @keyframes pw-scribble{
+    0%,100%{transform:translateY(0) rotate(-2deg)}
+    50%{transform:translateY(-4px) rotate(2deg)}
   }
   /* 写字时的小气泡 */
   .pw-bubble{
@@ -198,42 +210,28 @@
     .pw-bubble{opacity:1}
   }
 
-  /* ===== 桌宠背诗卡 ===== */
+  /* ===== 桌宠背诗聊天气泡 ===== */
   .recite-card{
-    position:fixed;z-index:60;width:270px;max-width:calc(100vw - 28px);
-    background:linear-gradient(155deg,rgba(251,251,250,.97),rgba(244,244,242,.97));
-    border:1px solid var(--line);border-radius:8px;padding:18px 20px 16px;
-    box-shadow:0 12px 40px rgba(0,0,0,.22);
-    opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;
-    transition:opacity .3s,transform .3s;backdrop-filter:blur(4px)
+    position:fixed;z-index:60;max-width:min(320px,calc(100vw - 28px));
+    background:linear-gradient(155deg,rgba(255,255,255,.98),rgba(246,246,244,.98));
+    border:1.5px solid var(--ink2);border-radius:14px;padding:12px 16px;
+    box-shadow:0 8px 28px rgba(0,0,0,.2);backdrop-filter:blur(4px);
+    opacity:0;transform:translateY(8px) scale(.94);transform-origin:bottom left;
+    transition:opacity .35s,transform .35s;pointer-events:none
   }
-  .recite-card.show{opacity:1;transform:none;pointer-events:auto}
-  .recite-card::before{
-    content:"";position:absolute;inset:6px;border:1px solid rgba(0,0,0,.07);border-radius:5px;pointer-events:none
+  .recite-card.show{opacity:1;transform:none}
+  /* 气泡小尖角（指向桌宠） */
+  .recite-card::after{
+    content:"";position:absolute;bottom:-8px;left:auto;right:22px;width:14px;height:14px;
+    background:#f8f8f6;border-right:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);
+    transform:rotate(45deg)
   }
-  .rc-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
-  .rc-title{font-size:18px;letter-spacing:2px;font-weight:600;color:var(--ink)}
-  .rc-author{font-size:11px;color:var(--ink3);white-space:nowrap}
-  .rc-seal{
-    position:absolute;top:14px;right:14px;width:26px;height:26px;border:1.5px solid var(--red);
-    color:var(--red);font-size:11px;display:grid;place-items:center;border-radius:2px;
-    transform:rotate(-8deg);opacity:.7;letter-spacing:0
-  }
-  .rc-lines{
-    margin:14px 0 12px;font-size:15px;line-height:2.05;letter-spacing:2px;color:var(--ink);
-    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;text-align:center
-  }
+  .rc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+  .rc-title{font-size:12px;font-weight:600;color:var(--ink);letter-spacing:1px}
+  .rc-author{font-size:10px;color:var(--ink3)}
+  .rc-lines{font-size:15px;line-height:1.9;letter-spacing:1px;color:var(--ink)}
   .rc-lines p{margin:0}
-  .rc-lines p:nth-child(even){color:var(--ink2)}
-  .rc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .rc-count{font-size:10.5px;color:var(--ink3)}
-  .rc-btns{display:flex;gap:6px}
-  .rc-btns button{
-    font-family:inherit;font-size:11px;letter-spacing:.5px;cursor:pointer;transition:.2s;
-    border:1px solid var(--line);background:transparent;color:var(--ink2);border-radius:4px;padding:4px 10px
-  }
-  .rc-btns button:hover{border-color:var(--ink2);color:var(--ink);background:rgba(0,0,0,.04)}
-  .rc-btns .rc-next{border-color:var(--ink2);color:var(--ink)}
+  .rc-lines .rc-origin{font-size:10px;color:var(--ink3);margin-top:6px;letter-spacing:0}
   @media(prefers-reduced-motion:reduce){.recite-card{transition:none}}
 
   /* ===== 流程 ===== */
@@ -394,9 +392,11 @@
       <div class="poem-stage">
         <div class="poem" id="poemBox"><div class="placeholder">点击左侧「开始作诗」<br>看 AI 如何一步步写出一首绝句</div></div>
         <!-- 桌宠小诗人：仅生成过程中显示 -->
-        <div class="poet-writer" id="poetWriter" title="按住拖动我" role="button" aria-label="可拖动的小诗人桌宠">
-          <img class="pw-pet" src="/assets/poet-pet.png" alt="小诗人桌宠" draggable="false">
-          <span class="pw-bubble">陪你作诗～</span>
+        <div class="poet-writer" id="poetWriter" title="点我背诗 · 按住捋胡须 · 拖动换位置" role="button" aria-label="可互动的小诗人桌宠">
+          <img class="pw-pet pw-idle" src="/assets/poet-pet.png" alt="小诗人桌宠" draggable="false">
+          <img class="pw-pet pw-stroke" src="/assets/poet-stroke.png" alt="" draggable="false">
+          <img class="pw-pet pw-writing" src="/assets/poet-writing.png" alt="" draggable="false">
+          <span class="pw-bubble">点我背诗～</span>
           <span class="pw-drag">⠿ 拖动我</span>
         </div>
       </div>
@@ -476,18 +476,10 @@
     </div>
   </div>
 
-  <!-- 桌宠背诗卡 -->
-  <div class="recite-card" id="reciteCard" role="dialog" aria-label="小诗人背诗">
-    <span class="rc-seal">詩</span>
-    <div class="rc-top"><span class="rc-title" id="rcTitle">静夜思</span><span class="rc-author" id="rcAuthor">唐 · 李白</span></div>
+  <!-- 桌宠背诗气泡（点一下换一首，5 秒后淡出） -->
+  <div class="recite-card" id="reciteCard" aria-live="polite">
+    <div class="rc-head"><span class="rc-title" id="rcTitle">静夜思</span><span class="rc-author" id="rcAuthor">唐 · 李白</span></div>
     <div class="rc-lines" id="rcLines"></div>
-    <div class="rc-foot">
-      <span class="rc-count" id="rcCount"></span>
-      <span class="rc-btns">
-        <button class="rc-next" id="rcNext">再来一首 ▸</button>
-        <button id="rcClose">收起</button>
-      </span>
-    </div>
   </div>
 
   <footer>AI 诗人 · 人工智能应用作业 · 纯前端运行，无网络请求</footer>
@@ -570,6 +562,7 @@ $('btnGen').addEventListener('click', async ()=>{
   if(busy) return;
   busy = true;
   $('btnGen').disabled = true;
+  $('poetWriter').classList.add('is-writing'); // 桌宠开始挥毫
   const topic = $('topic').value.trim();
   const seed = Date.now() % 100000;
   const r = generatePoem({topic, form:state.form, rhymeId:$('rhyme').value||null,
@@ -621,8 +614,9 @@ $('btnGen').addEventListener('click', async ()=>{
   setStep(6,'done');
   detail(`<b>作品输出：</b>「${r.poem.join('，')}。」—— 已生成完毕。下方可查看形式与内容的分开评估结果，也可以去做「双盲评审」。<br><span class="note">注：修改主题 / 诗体 / 方法后再次点击「开始作诗」，观察结果差异。</span>`);
   renderEval(r);
+  $('poetWriter').classList.remove('is-writing'); // 写完收笔
   const bubbleEnd = document.querySelector('.pw-bubble');
-  if(bubbleEnd) bubbleEnd.textContent = '写好啦，再来一首？'; // 桌宠常驻，恢复待机语
+  if(bubbleEnd) bubbleEnd.textContent = '写好啦，点我背诗～'; // 回到待机提示
   $('btnGen').disabled = false;
   busy = false;
 });
@@ -781,7 +775,7 @@ const POEMS = [
     dragging = true; moved = false;
     const r = pet.getBoundingClientRect();
     offX = e.clientX - r.left; offY = e.clientY - r.top;
-    pet.classList.add('dragging');
+    pet.classList.add('dragging', 'is-petting'); // 按住 = 捋胡须
     try{ pet.setPointerCapture(e.pointerId); }catch(err){}
     e.preventDefault();
   });
@@ -793,7 +787,7 @@ const POEMS = [
   function endDrag(e){
     if(!dragging) return;
     dragging = false;
-    pet.classList.remove('dragging');
+    pet.classList.remove('dragging', 'is-petting'); // 松开 = 收起捋胡须
     try{ pet.releasePointerCapture(e.pointerId); }catch(err){}
     if(moved){
       try{ localStorage.setItem(KEY, JSON.stringify({x:pet.offsetLeft, y:pet.offsetTop})); }catch(err){}
@@ -804,18 +798,19 @@ const POEMS = [
   pet.addEventListener('pointerup', endDrag);
   pet.addEventListener('pointercancel', endDrag);
 
-  /* ---- 背诗卡 ---- */
+  /* ---- 背诗气泡 ---- */
   const card = $('reciteCard');
-  let curIdx = -1, shown = false;
+  let curIdx = -1, shown = false, hideTimer = null;
 
   function placeCard(){
     const pr = pet.getBoundingClientRect();
-    const cw = card.offsetWidth||270, ch = card.offsetHeight||240;
-    // 优先放在桌宠左侧，空间不够则放右侧
-    let x = pr.left - cw - 12;
-    if(x < 8) x = pr.right + 12;
+    const cw = card.offsetWidth||260, ch = card.offsetHeight||110;
+    // 放在桌宠左上侧，空间不够则放右上侧
+    let x = pr.left - cw - 10;
+    if(x < 8) x = pr.right + 10;
     if(x + cw > window.innerWidth - 8) x = Math.max(8, window.innerWidth - cw - 8);
-    let y = pr.top - 10;
+    let y = pr.top - ch + 30;
+    if(y < 8) y = pr.top + 10;
     if(y + ch > window.innerHeight - 8) y = Math.max(8, window.innerHeight - ch - 8);
     card.style.left = x + 'px';
     card.style.top  = y + 'px';
@@ -827,24 +822,27 @@ const POEMS = [
     do{ idx = Math.floor(Math.random()*POEMS.length); }while(POEMS.length>1 && idx===curIdx);
     curIdx = idx;
     const p = POEMS[idx];
+    // 只取两句：短诗取前两句，长句词取前两句
+    const two = p.l.slice(0,2);
     $('rcTitle').textContent = p.t;
     $('rcAuthor').textContent = p.a;
-    $('rcLines').innerHTML = p.l.map(line=>`<p>${line}</p>`).join('');
-    $('rcCount').textContent = `第 ${idx+1} / ${POEMS.length} 首`;
+    $('rcLines').innerHTML = two.map(line=>`<p>${line}</p>`).join('') +
+      `<p class="rc-origin">— 点我再背一首 —</p>`;
     placeCard();
     card.classList.add('show');
     shown = true;
     const bubble = pet.querySelector('.pw-bubble');
     if(bubble) bubble.textContent = '听我吟一首～';
+    // 约 5 秒后自动淡化消失，气泡恢复待机提示
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(()=>{
+      card.classList.remove('show');
+      shown = false;
+      if(bubble) bubble.textContent = '点我背诗～';
+    }, 5000);
   }
 
-  $('rcNext').addEventListener('click', recite);
-  $('rcClose').addEventListener('click', ()=>{
-    card.classList.remove('show');
-    shown = false;
-    const bubble = pet.querySelector('.pw-bubble');
-    if(bubble) bubble.textContent = '陪你作诗～';
-  });
+  card.addEventListener('click', recite); // 点气泡换一首
   window.addEventListener('resize', ()=>{ if(shown) placeCard(); });
 })();
 </script>
