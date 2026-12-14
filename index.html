@@ -221,8 +221,8 @@
     const rand = (a,b)=> a + Math.random()*(b-a);
 
     function makeMeteor(){
-      // 方向集中在右下方，带一点随机倾角
-      const angle = rand(Math.PI*0.16, Math.PI*0.36);
+      // 所有流星使用统一角度（约 47°，斜向右下）
+      const angle = Math.PI*0.26;
       const speed = rand(7, 15);
       const len   = rand(180, 380);
       const vlen  = Math.hypot(Math.cos(angle), Math.sin(angle));
