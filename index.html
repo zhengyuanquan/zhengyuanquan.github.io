@@ -192,13 +192,6 @@
     let W=0, H=0, meteors=[], raf=null, last=0;
 
     const rand = (a,b)=> a + Math.random()*(b-a);
-    const pick = arr => arr[Math.floor(Math.random()*arr.length)];
-
-    // 彩色流星调色板：珊瑚红 / 金黄 / 青绿 / 天蓝 / 紫 / 粉
-    const COLORS = [
-      [255,107,107],[254,202,87],[105,227,204],
-      [91,192,235],[155,135,250],[247,145,209]
-    ];
 
     function makeMeteor(){
       // 方向集中在右下方，带一点随机倾角
@@ -214,13 +207,14 @@
         len,
         w: rand(1.8, 3.6),
         alpha: rand(0.35, 0.85),
-        color: pick(COLORS),
+        hue: rand(0, 360),       // 初始色相
+        hueSpeed: rand(0.5, 2),  // 飞行中变色速度
         wait: rand(0, 2600)
       };
     }
 
     function init(){
-      const count = Math.max(6, Math.min(16, Math.round(W*H/95000)));
+      const count = Math.max(12, Math.min(30, Math.round(W*H/48000)));
       meteors = Array.from({length:count}, makeMeteor);
     }
 
@@ -247,22 +241,23 @@
       for(const m of meteors){
         if(m.wait>0){ m.wait -= dt*16.67; continue; }
         m.x += m.vx*dt; m.y += m.vy*dt;
+        m.hue = (m.hue + m.hueSpeed*dt) % 360; // 飞行中持续变色
         const unit = m.len/Math.hypot(m.vx,m.vy);
         const tx = m.x - m.vx*unit, ty = m.y - m.vy*unit;
-        const [r,g,b] = m.color;
+        const h = m.hue;
         const a = m.alpha*ta;
         const grad = ctx.createLinearGradient(m.x,m.y,tx,ty);
-        grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
-        grad.addColorStop(0.4, `rgba(${r},${g},${b},${a*0.5})`);
-        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        grad.addColorStop(0, `hsla(${h},95%,65%,${a})`);
+        grad.addColorStop(0.4, `hsla(${h},95%,65%,${a*0.5})`);
+        grad.addColorStop(1, `hsla(${h},95%,65%,0)`);
         ctx.strokeStyle = grad;
         ctx.lineWidth = m.w;
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(tx,ty); ctx.stroke();
         // 头部亮点（略大，带柔光）
-        ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx.fillStyle = `hsla(${h},95%,65%,${a})`;
         ctx.beginPath(); ctx.arc(m.x,m.y,m.w*1.5,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle = `rgba(${r},${g},${b},${a*0.25})`;
+        ctx.fillStyle = `hsla(${h},95%,65%,${a*0.25})`;
         ctx.beginPath(); ctx.arc(m.x,m.y,m.w*2.8,0,Math.PI*2); ctx.fill();
 
         if(m.x>W+m.len || m.y>H+m.len){
