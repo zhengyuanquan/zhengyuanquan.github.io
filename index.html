@@ -34,6 +34,25 @@
   .theme-box button{border:none;background:var(--surface);color:var(--muted);padding:5px 10px;cursor:pointer;font-size:12px}
   .theme-box button.on{background:var(--primary);color:#fff}
 
+  /* 顶部太阳特效：红心 + 黄色旋转光环，仅日间显示 */
+  .sun{width:30px;height:30px;position:relative;flex-shrink:0;opacity:0;transform:scale(.3) rotate(-45deg);transition:opacity .9s ease,transform .9s cubic-bezier(.34,1.56,.64,1)}
+  [data-theme="light"] .sun{opacity:1;transform:scale(1) rotate(0)}
+  .sun-core{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#ffab6b,#f5451f 62%,#cc2409);box-shadow:0 0 9px rgba(255,90,30,.8),0 0 18px rgba(255,150,50,.5)}
+  .sun-ring{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ffcc33 0 9deg,transparent 9deg 30deg);-webkit-mask:radial-gradient(circle,transparent 54%,#000 55%);mask:radial-gradient(circle,transparent 54%,#000 55%);animation:sun-spin 14s linear infinite}
+  @keyframes sun-spin{to{transform:rotate(360deg)}}
+
+  /* 主题切换时的震动效果 */
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    18%{transform:translate(-4px,2px)}
+    36%{transform:translate(4px,-2px)}
+    54%{transform:translate(-3px,1px)}
+    72%{transform:translate(3px,-1px)}
+    86%{transform:translate(-2px,0)}
+  }
+  body.shaking{animation:shake .5s ease}
+  @media(prefers-reduced-motion:reduce){.sun-ring{animation:none}body.shaking{animation:none}}
+
   /* 主体布局 */
   .layout{max-width:1120px;margin:0 auto;padding:36px 20px;display:grid;grid-template-columns:280px 1fr;gap:40px;align-items:start}
   .layout aside{order:-1} /* 侧栏移到左侧 */
@@ -86,6 +105,7 @@
 <header class="topbar">
   <nav class="nav">
     <a class="brand" href="./"><span class="dot"></span>征yq的小站</a>
+    <span class="sun" aria-hidden="true"><i class="sun-ring"></i><i class="sun-core"></i></span>
     <div class="nav-links">
       <a href="./" class="active">首页</a>
       <a href="#works">作品</a>
@@ -171,13 +191,20 @@
 <script>
   const box = document.getElementById('themeBox');
   const root = document.documentElement;
-  function apply(t){
+  function apply(t, animate){
     const dark = t==='dark' || (t==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const changed = root.dataset.theme !== (dark ? 'dark' : 'light');
     root.dataset.theme = dark ? 'dark' : 'light';
     box.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
     localStorage.setItem('site-theme', t);
+    // 切换主题时震动一下（仅在主题真正改变、且非首次加载时）
+    if(animate && changed && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      document.body.classList.remove('shaking');
+      void document.body.offsetWidth; // 强制重排以便重复触发动画
+      document.body.classList.add('shaking');
+    }
   }
-  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.t)));
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.t, true)));
   apply(localStorage.getItem('site-theme') || 'auto');
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
     if((localStorage.getItem('site-theme')||'auto')==='auto') apply('auto');
@@ -227,16 +254,16 @@
       init();
     }
 
-    // 浅色主题下稍微柔和一点，深色主题保持鲜亮
-    function themeAlpha(){
-      return document.documentElement.dataset.theme === 'dark' ? 0.9 : 0.55;
-    }
-
     function frame(now){
       const dt = Math.min(now-last, 32)/16.67; // 归一化到 ~60fps
       last = now;
       ctx.clearRect(0,0,W,H);
-      const ta = themeAlpha();
+      // 日间模式不显示流星；夜间模式显示
+      if(document.documentElement.dataset.theme !== 'dark'){
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      const ta = 0.9;
 
       for(const m of meteors){
         if(m.wait>0){ m.wait -= dt*16.67; continue; }
