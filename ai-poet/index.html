@@ -156,11 +156,21 @@
 
   /* ===== 桌宠小诗人 ===== */
   .poet-writer{
-    position:absolute;right:10px;bottom:0;width:130px;height:178px;
-    pointer-events:none;z-index:2;
+    position:fixed;left:0;top:0;width:130px;height:178px;
+    z-index:50;cursor:grab;touch-action:none;user-select:none;
+    -webkit-user-select:none;
     animation:pw-enter .8s ease both
   }
-  @keyframes pw-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .poet-writer.dragging{cursor:grabbing;animation:none;transition:none}
+  @keyframes pw-enter{from{opacity:0}to{opacity:1}}
+  /* 拖拽提示 */
+  .pw-drag{
+    position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);
+    font-size:10px;letter-spacing:1px;color:var(--ink3);white-space:nowrap;
+    background:var(--paper2);padding:1px 7px;border-radius:10px;border:1px solid var(--line);
+    opacity:.85;pointer-events:none
+  }
+  .poet-writer.dragging .pw-drag{opacity:0}
   .pw-pet{
     width:100%;height:100%;object-fit:contain;display:block;
     transform-origin:50% 92%;animation:pw-breathe 2.6s ease-in-out infinite;
@@ -345,9 +355,10 @@
       <div class="poem-stage">
         <div class="poem" id="poemBox"><div class="placeholder">点击左侧「开始作诗」<br>看 AI 如何一步步写出一首绝句</div></div>
         <!-- 桌宠小诗人：仅生成过程中显示 -->
-        <div class="poet-writer" id="poetWriter" aria-hidden="true">
-          <img class="pw-pet" src="/assets/poet-pet.png" alt="小诗人桌宠">
+        <div class="poet-writer" id="poetWriter" title="按住拖动我" role="button" aria-label="可拖动的小诗人桌宠">
+          <img class="pw-pet" src="/assets/poet-pet.png" alt="小诗人桌宠" draggable="false">
           <span class="pw-bubble">陪你作诗～</span>
+          <span class="pw-drag">⠿ 拖动我</span>
         </div>
       </div>
       <div class="poem-meta" id="poemMeta"></div>
@@ -599,6 +610,67 @@ $('btnBlind').addEventListener('click', ()=>{
       `<span class="note">${isAI?'看来统计模型生成的作品通过了你的审美测试！':'你分辨出了原诗——意象连贯与语言的新意，仍是机器较难跨越的门槛。'}</span>`;
   }));
 });
+
+/* ===== 桌宠拖拽 ===== */
+(function(){
+  const pet = $('poetWriter');
+  if(!pet) return;
+  const KEY = 'poet-pet-pos';
+  let dragging = false, offX = 0, offY = 0, moved = false;
+
+  // 初始位置：优先读取记忆，否则放右下角
+  function place(x, y){
+    const maxX = Math.max(0, window.innerWidth  - pet.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - pet.offsetHeight);
+    pet.style.left = Math.min(Math.max(0, x), maxX) + 'px';
+    pet.style.top  = Math.min(Math.max(0, y), maxY) + 'px';
+  }
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(saved && typeof saved.x==='number' && typeof saved.y==='number'){
+    place(saved.x, saved.y);
+  }else{
+    // 默认停在视口右侧、略偏下
+    place(window.innerWidth - 150, window.innerHeight * 0.55);
+  }
+
+  function clampWithin(){
+    const r = pet.getBoundingClientRect();
+    let x = r.left, y = r.top;
+    const maxX = Math.max(0, window.innerWidth  - pet.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - pet.offsetHeight);
+    if(x > maxX) x = maxX; if(x < 0) x = 0;
+    if(y > maxY) y = maxY; if(y < 0) y = 0;
+    place(x, y);
+  }
+  window.addEventListener('resize', clampWithin);
+
+  pet.addEventListener('pointerdown', e=>{
+    if(e.button!==undefined && e.button!==0) return; // 仅左键/触摸
+    dragging = true; moved = false;
+    const r = pet.getBoundingClientRect();
+    offX = e.clientX - r.left; offY = e.clientY - r.top;
+    pet.classList.add('dragging');
+    try{ pet.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  pet.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    moved = true;
+    place(e.clientX - offX, e.clientY - offY);
+  });
+  function endDrag(e){
+    if(!dragging) return;
+    dragging = false;
+    pet.classList.remove('dragging');
+    try{ pet.releasePointerCapture(e.pointerId); }catch(err){}
+    if(moved){
+      try{ localStorage.setItem(KEY, JSON.stringify({x:pet.offsetLeft, y:pet.offsetTop})); }catch(err){}
+    }
+  }
+  pet.addEventListener('pointerup', endDrag);
+  pet.addEventListener('pointercancel', endDrag);
+})();
 </script>
 </body>
 </html>
