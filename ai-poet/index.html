@@ -6,21 +6,24 @@
 <title>AI 诗人 · 人工智能应用创作</title>
 <style>
   :root{
-    --paper:#f2ede1; --paper2:#fffcf4; --paper3:#faf6ea;
-    --ink:#2b2620; --ink2:#786e5c; --ink3:#a89b83;
-    --red:#b03a2e; --red2:#8f2d24; --gold:#a5823c; --line:#e2d7bf;
-    --green:#4a7c59; --shadow:0 4px 24px rgba(90,70,40,.08);
+    --paper:#f4f4f2; --paper2:#fbfbfa; --paper3:#f7f7f5;
+    --ink:#1a1a1a; --ink2:#5e5e5e; --ink3:#9a9a9a;
+    --red:#2b2b2b; --red2:#111; --gold:#6e6e6e; --line:#d8d8d6;
+    --green:#3c3c3c; --shadow:0 4px 24px rgba(0,0,0,.07);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{scroll-behavior:smooth}
   body{
     font-family:"Songti SC","SimSun","Noto Serif SC",serif;
     color:var(--ink); line-height:1.75; min-height:100vh;
-    background:
-      radial-gradient(ellipse 55% 35% at 8% 2%,rgba(176,58,46,.045),transparent 70%),
-      radial-gradient(ellipse 50% 40% at 95% 95%,rgba(165,130,60,.06),transparent 70%),
-      repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(120,100,70,.012) 4px),
-      var(--paper);
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(rgba(246,246,244,.88),rgba(246,246,244,.92)),
+      url('./assets/ink-landscape.jpg');
+    background-size:cover,cover;
+    background-position:center,center top;
+    background-attachment:fixed,fixed;
+    background-repeat:no-repeat;
   }
   .wrap{max-width:1200px;margin:0 auto;padding:38px 24px 70px}
 
@@ -34,12 +37,12 @@
   header::after{bottom:0;width:38%}
   header::selection{background:var(--red)}
   .seal{
-    display:inline-block;background:var(--red);color:#fff8ee;font-size:12px;letter-spacing:5px;
+    display:inline-block;background:var(--red);color:#f6f6f4;font-size:12px;letter-spacing:5px;
     padding:6px 10px 6px 15px;border-radius:2px;transform:rotate(-3deg);
-    box-shadow:2px 3px 0 rgba(143,45,36,.22),inset 0 0 0 1px rgba(255,255,255,.22);
+    box-shadow:2px 3px 0 rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.22);
     margin-bottom:16px;position:relative
   }
-  .seal::after{content:"";position:absolute;inset:2px;border:1px dashed rgba(255,248,238,.35);border-radius:1px}
+  .seal::after{content:"";position:absolute;inset:2px;border:1px dashed rgba(255,255,255,.4);border-radius:1px}
   h1{font-size:40px;letter-spacing:10px;font-weight:600;text-shadow:0 2px 0 rgba(255,255,255,.6);padding-left:10px}
   h1 small{
     display:block;font-size:12px;letter-spacing:3px;color:var(--ink2);font-weight:400;
@@ -53,9 +56,9 @@
     border:1px solid var(--line);border-radius:8px;padding:22px 24px;
     box-shadow:var(--shadow);position:relative;transition:box-shadow .25s
   }
-  .card:hover{box-shadow:0 8px 32px rgba(90,70,40,.12)}
+  .card:hover{box-shadow:0 8px 32px rgba(0,0,0,.12)}
   .card::before{
-    content:"";position:absolute;inset:6px;border:1px solid rgba(165,130,60,.13);
+    content:"";position:absolute;inset:6px;border:1px solid rgba(0,0,0,.09);
     border-radius:4px;pointer-events:none
   }
   .card h2{
@@ -73,43 +76,43 @@
   label:first-of-type{margin-top:0}
   input[type=text],select{
     width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:5px;
-    background:rgba(255,253,248,.85);color:var(--ink);font-family:inherit;font-size:14px;
-    transition:.2s;box-shadow:inset 0 1px 3px rgba(90,70,40,.04)
+    background:rgba(252,252,251,.85);color:var(--ink);font-family:inherit;font-size:14px;
+    transition:.2s;box-shadow:inset 0 1px 3px rgba(0,0,0,.04)
   }
   input[type=text]:focus,select:focus{
     outline:none;border-color:var(--gold);background:#fff;
-    box-shadow:0 0 0 3px rgba(165,130,60,.12)
+    box-shadow:0 0 0 3px rgba(0,0,0,.12)
   }
   .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
   .chip{
-    border:1px solid var(--line);background:rgba(255,253,248,.9);border-radius:20px;
+    border:1px solid var(--line);background:rgba(252,252,251,.9);border-radius:20px;
     padding:5px 13px;font-size:12.5px;cursor:pointer;color:var(--ink2);transition:.2s;
     letter-spacing:.5px
   }
-  .chip:hover{border-color:var(--red);color:var(--red);background:#fff6f3;transform:translateY(-1px)}
-  .seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:rgba(255,253,248,.7)}
+  .chip:hover{border-color:var(--red);color:var(--red);background:#ececeb;transform:translateY(-1px)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:rgba(252,252,251,.7)}
   .seg button{
     flex:1;border:none;background:transparent;padding:9px 6px;cursor:pointer;
     font-family:inherit;font-size:12.5px;color:var(--ink2);transition:.2s;letter-spacing:.5px
   }
   .seg button+button{border-left:1px solid var(--line)}
-  .seg button:hover{background:rgba(176,58,46,.06)}
-  .seg button.on{background:var(--red);color:#fff8ee;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+  .seg button:hover{background:rgba(0,0,0,.06)}
+  .seg button.on{background:var(--red);color:#f6f6f4;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
   .primary{
     width:100%;margin-top:20px;padding:13px;border:none;border-radius:5px;cursor:pointer;
-    background:linear-gradient(180deg,#c04536,var(--red2));color:#fff8ee;
+    background:linear-gradient(180deg,#4a4a4a,var(--red2));color:#f6f6f4;
     font-family:inherit;font-size:16px;letter-spacing:6px;font-weight:600;
-    box-shadow:0 4px 0 #74241d,0 6px 14px rgba(176,58,46,.25);transition:.15s;
+    box-shadow:0 4px 0 #1c1c1c,0 6px 14px rgba(0,0,0,.2);transition:.15s;
     text-shadow:0 1px 2px rgba(0,0,0,.15)
   }
-  .primary:hover{background:linear-gradient(180deg,#c94c3c,#9d3025);transform:translateY(-1px);box-shadow:0 5px 0 #74241d,0 8px 18px rgba(176,58,46,.3)}
-  .primary:active{transform:translateY(3px);box-shadow:0 1px 0 #74241d}
+  .primary:hover{background:linear-gradient(180deg,#5a5a5a,#2b2b2b);transform:translateY(-1px);box-shadow:0 5px 0 #1c1c1c,0 8px 18px rgba(0,0,0,.25)}
+  .primary:active{transform:translateY(3px);box-shadow:0 1px 0 #1c1c1c}
   .primary:disabled{opacity:.6;cursor:wait;transform:none}
   .ghost{
     width:100%;margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:5px;
     background:transparent;cursor:pointer;font-family:inherit;font-size:13px;color:var(--ink2);transition:.2s
   }
-  .ghost:hover{border-color:var(--gold);color:var(--gold);background:rgba(165,130,60,.05)}
+  .ghost:hover{border-color:var(--gold);color:var(--gold);background:rgba(0,0,0,.05)}
 
   /* ===== 诗作舞台 ===== */
   .poem-stage{
@@ -127,7 +130,7 @@
     pointer-events:none
   }
   .poem-stage::after{
-    content:"詩";position:absolute;font-size:230px;color:rgba(165,130,60,.04);
+    content:"詩";position:absolute;font-size:230px;color:rgba(0,0,0,.04);
     right:-14px;bottom:-70px;pointer-events:none;font-weight:700
   }
   .poem{
@@ -168,23 +171,23 @@
     filter:grayscale(1);opacity:.45;transition:.35s
   }
   .step.active{
-    border-color:var(--red);color:var(--red);background:#fff6f3;
-    transform:translateY(-4px);box-shadow:0 6px 16px rgba(176,58,46,.15)
+    border-color:var(--red);color:var(--red);background:#ececeb;
+    transform:translateY(-4px);box-shadow:0 6px 16px rgba(0,0,0,.15)
   }
   .step.active .ico{
     filter:none;opacity:1;border-color:var(--red);background:#fff;
-    box-shadow:0 0 0 3px rgba(176,58,46,.12)
+    box-shadow:0 0 0 3px rgba(0,0,0,.12)
   }
-  .step.done{color:var(--green);border-color:#c8d9c9}
-  .step.done .ico{filter:none;opacity:1;border-color:#9dbfa4}
+  .step.done{color:var(--green);border-color:#cfcfcf}
+  .step.done .ico{filter:none;opacity:1;border-color:#9a9a9a}
   .detail{
-    margin-top:14px;background:rgba(255,253,248,.8);border:1px solid var(--line);
+    margin-top:14px;background:rgba(252,252,251,.82);border:1px solid var(--line);
     border-left:3px solid var(--gold);border-radius:4px;
     padding:13px 16px;font-size:13px;min-height:80px;color:var(--ink2);line-height:1.85
   }
   .detail b{color:var(--ink)}
   .tagx{
-    display:inline-block;background:#f2ebd9;border:1px solid #e6dbc1;
+    display:inline-block;background:#ededeb;border:1px solid #d5d5d2;
     border-radius:3px;padding:1px 8px;margin:2px;font-size:12px;color:var(--ink)
   }
   .trace-item{padding:4px 0;border-bottom:1px dotted var(--line)}
@@ -205,10 +208,10 @@
     font-size:11px;color:#fff;flex:none;font-weight:bold
   }
   .ok{background:var(--green)} .no{background:var(--red)}
-  .bar{height:7px;background:#eee5d2;border-radius:9px;overflow:hidden;margin:6px 0 12px}
+  .bar{height:7px;background:#e6e6e4;border-radius:9px;overflow:hidden;margin:6px 0 12px}
   .bar i{
     display:block;height:100%;border-radius:9px;
-    background:linear-gradient(90deg,var(--gold),#d9bb78);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)
+    background:linear-gradient(90deg,var(--gold),#9a9a9a);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)
   }
   .note{font-size:12px;color:var(--ink2);margin-top:12px;line-height:1.8;opacity:.9}
 
@@ -216,32 +219,32 @@
   .blind-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
   .blind-card{
     border:1px solid var(--line);border-radius:6px;padding:18px;
-    background:rgba(255,253,248,.8);cursor:pointer;transition:.25s;text-align:center;
+    background:rgba(252,252,251,.82);cursor:pointer;transition:.25s;text-align:center;
     min-height:125px;position:relative;overflow:hidden
   }
   .blind-card::before{
-    content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(176,58,46,0),rgba(176,58,46,.04));
+    content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,0,0,0),rgba(0,0,0,.04));
     opacity:0;transition:.25s
   }
-  .blind-card:hover{border-color:var(--red);transform:translateY(-3px);box-shadow:0 6px 18px rgba(90,70,40,.1)}
+  .blind-card:hover{border-color:var(--red);transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.1)}
   .blind-card:hover::before{opacity:1}
-  .blind-card.chosen{border-color:var(--red);background:#fff5f2;box-shadow:0 0 0 2px rgba(176,58,46,.12)}
+  .blind-card.chosen{border-color:var(--red);background:#e9e9e7;box-shadow:0 0 0 2px rgba(0,0,0,.12)}
   .blind-card .lbl{font-size:11px;color:var(--ink3);letter-spacing:3px;text-transform:uppercase}
   .blind-card .txt{font-size:17px;line-height:2;margin-top:10px;letter-spacing:2px;position:relative}
   .blind-result{
     margin-top:14px;font-size:13.5px;color:var(--ink2);min-height:26px;
-    text-align:center;padding:10px;background:rgba(165,130,60,.06);border-radius:4px
+    text-align:center;padding:10px;background:rgba(0,0,0,.05);border-radius:4px
   }
 
   /* ===== 原理 ===== */
   .theory{margin-top:20px}
-  .theory p{font-size:13.5px;color:#544c3e;margin:9px 0;line-height:1.9}
+  .theory p{font-size:13.5px;color:#3f3f3f;margin:9px 0;line-height:1.9}
   .theory h3{font-size:15px;margin:20px 0 8px;color:var(--red);letter-spacing:1px;padding-left:10px;border-left:3px solid var(--red)}
   .theory .formula{
-    background:linear-gradient(90deg,#f2ebd9,#f7f1e2);border:1px solid var(--line);
+    background:linear-gradient(90deg,#ededeb,#f4f4f2);border:1px solid var(--line);
     border-left:3px solid var(--red);padding:11px 15px;font-family:Consolas,"Courier New",monospace;
     font-size:13px;margin:10px 0;overflow-x:auto;white-space:nowrap;border-radius:0 4px 4px 0;
-    color:#4a4132
+    color:#333
   }
   footer{
     text-align:center;color:var(--ink3);font-size:11.5px;margin-top:44px;
