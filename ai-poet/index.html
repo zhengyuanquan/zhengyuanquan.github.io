@@ -158,10 +158,11 @@
   .poet-writer{
     position:fixed;left:0;top:0;width:130px;height:178px;
     z-index:50;cursor:grab;touch-action:none;user-select:none;
-    -webkit-user-select:none;
-    animation:pw-enter .8s ease both
+    -webkit-user-select:none
   }
-  .poet-writer.dragging{cursor:grabbing;animation:none;transition:none}
+  /* 入场动画只播放一次（由 JS 控制），避免拖拽结束时重播造成闪现 */
+  .poet-writer.entering{animation:pw-enter .8s ease both}
+  .poet-writer.dragging{cursor:grabbing}
   @keyframes pw-enter{from{opacity:0}to{opacity:1}}
   /* 拖拽提示 */
   .pw-drag{
@@ -193,7 +194,7 @@
     100%{opacity:0;transform:translateY(-3px)}
   }
   @media(prefers-reduced-motion:reduce){
-    .pw-pet,.pw-bubble{animation:none}
+    .pw-pet,.pw-bubble,.poet-writer.entering{animation:none}
     .pw-bubble{opacity:1}
   }
 
@@ -644,6 +645,15 @@ $('btnBlind').addEventListener('click', ()=>{
     place(x, y);
   }
   window.addEventListener('resize', clampWithin);
+
+  // 入场动画只播放一次，播完移除，拖拽松开时就不会重播闪现
+  pet.classList.add('entering');
+  pet.addEventListener('animationend', function once(e){
+    if(e.animationName === 'pw-enter'){
+      pet.classList.remove('entering');
+      pet.removeEventListener('animationend', once);
+    }
+  });
 
   pet.addEventListener('pointerdown', e=>{
     if(e.button!==undefined && e.button!==0) return; // 仅左键/触摸
