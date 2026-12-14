@@ -192,12 +192,19 @@
     let W=0, H=0, meteors=[], raf=null, last=0;
 
     const rand = (a,b)=> a + Math.random()*(b-a);
+    const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+    // 彩色流星调色板：珊瑚红 / 金黄 / 青绿 / 天蓝 / 紫 / 粉
+    const COLORS = [
+      [255,107,107],[254,202,87],[105,227,204],
+      [91,192,235],[155,135,250],[247,145,209]
+    ];
 
     function makeMeteor(){
       // 方向集中在右下方，带一点随机倾角
       const angle = rand(Math.PI*0.16, Math.PI*0.36);
-      const speed = rand(5, 12);
-      const len   = rand(90, 210);
+      const speed = rand(7, 15);
+      const len   = rand(180, 380);
       const vlen  = Math.hypot(Math.cos(angle), Math.sin(angle));
       return {
         x: rand(-W*0.25, W*1.05),
@@ -205,8 +212,9 @@
         vx: Math.cos(angle)*speed/vlen,
         vy: Math.sin(angle)*speed/vlen,
         len,
-        w: rand(0.8, 1.9),
-        alpha: rand(0.25, 0.75),
+        w: rand(1.8, 3.6),
+        alpha: rand(0.35, 0.85),
+        color: pick(COLORS),
         wait: rand(0, 2600)
       };
     }
@@ -225,34 +233,37 @@
       init();
     }
 
-    // 跟随主题：深色用白光，浅色用淡蓝光且更柔和
-    function palette(){
-      return document.documentElement.dataset.theme === 'dark'
-        ? {r:255,g:255,b:255,a:1}
-        : {r:96,g:135,b:185,a:0.55};
+    // 浅色主题下稍微柔和一点，深色主题保持鲜亮
+    function themeAlpha(){
+      return document.documentElement.dataset.theme === 'dark' ? 0.9 : 0.55;
     }
 
     function frame(now){
       const dt = Math.min(now-last, 32)/16.67; // 归一化到 ~60fps
       last = now;
       ctx.clearRect(0,0,W,H);
-      const p = palette();
+      const ta = themeAlpha();
 
       for(const m of meteors){
         if(m.wait>0){ m.wait -= dt*16.67; continue; }
         m.x += m.vx*dt; m.y += m.vy*dt;
         const unit = m.len/Math.hypot(m.vx,m.vy);
         const tx = m.x - m.vx*unit, ty = m.y - m.vy*unit;
+        const [r,g,b] = m.color;
+        const a = m.alpha*ta;
         const grad = ctx.createLinearGradient(m.x,m.y,tx,ty);
-        grad.addColorStop(0, `rgba(${p.r},${p.g},${p.b},${m.alpha*p.a})`);
-        grad.addColorStop(1, `rgba(${p.r},${p.g},${p.b},0)`);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        grad.addColorStop(0.4, `rgba(${r},${g},${b},${a*0.5})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
         ctx.strokeStyle = grad;
         ctx.lineWidth = m.w;
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(tx,ty); ctx.stroke();
-        // 头部亮点
-        ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${m.alpha*p.a*0.9})`;
-        ctx.beginPath(); ctx.arc(m.x,m.y,m.w*1.3,0,Math.PI*2); ctx.fill();
+        // 头部亮点（略大，带柔光）
+        ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx.beginPath(); ctx.arc(m.x,m.y,m.w*1.5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = `rgba(${r},${g},${b},${a*0.25})`;
+        ctx.beginPath(); ctx.arc(m.x,m.y,m.w*2.8,0,Math.PI*2); ctx.fill();
 
         if(m.x>W+m.len || m.y>H+m.len){
           Object.assign(m, makeMeteor());
