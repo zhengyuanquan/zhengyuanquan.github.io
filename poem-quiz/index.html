@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>诗词闯关 · 征yq的小站</title>
+<style>
+  :root{
+    --bg:#f5f2ea; --surface:#fffdf8; --text:#2b2620; --muted:#7a7060;
+    --border:#e3dccb; --primary:#8f2d24; --primary-light:#f6e9e5;
+    --gold:#a5823c; --ink:#1a1a1a; --ok:#3f7d52; --ok-bg:#e7f2ea;
+    --no:#b03a2e; --no-bg:#f9e9e6; --shadow:0 4px 18px rgba(80,60,30,.08);
+  }
+  [data-theme="dark"]{
+    --bg:#1a1a1e; --surface:#252529; --text:#e8e5df; --muted:#9a958c;
+    --border:#3a3a40; --primary:#e0705f; --primary-light:#3d2622;
+    --gold:#d4a94f; --ink:#f0ede6; --ok:#6fbf86; --ok-bg:#20362a;
+    --no:#e0705f; --no-bg:#3a2421; --shadow:0 4px 18px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Songti SC","SimSun","Noto Serif SC","Microsoft YaHei",serif;
+    background:var(--bg);color:var(--text);line-height:1.7;min-height:100vh;
+    background-image:
+      radial-gradient(ellipse 50% 40% at 90% 8%,rgba(165,130,60,.06),transparent 70%),
+      radial-gradient(ellipse 45% 35% at 5% 92%,rgba(143,45,36,.05),transparent 70%);
+    transition:background .3s,color .3s
+  }
+  a{color:var(--primary);text-decoration:none}
+
+  /* 顶部 */
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}
+  .nav{max-width:760px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;min-height:56px}
+  .back{color:var(--muted);font-size:14px;white-space:nowrap}
+  .back:hover{color:var(--primary)}
+  .brand{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+  .brand .seal{background:var(--primary);color:#fff;font-size:11px;padding:2px 6px;border-radius:3px;letter-spacing:2px}
+  .theme-box{display:flex;margin-left:auto;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .theme-box button{border:none;background:var(--surface);color:var(--muted);padding:5px 10px;cursor:pointer;font-size:12px}
+  .theme-box button.on{background:var(--primary);color:#fff}
+
+  .wrap{max-width:760px;margin:0 auto;padding:30px 20px 64px}
+  .screen{display:none;animation:fade .4s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ===== 开始页 ===== */
+  .hero{text-align:center;padding:26px 0 34px;position:relative}
+  .hero .big-seal{
+    display:inline-grid;place-items:center;width:74px;height:74px;margin-bottom:18px;
+    background:var(--primary);color:#fff;font-size:34px;border-radius:6px;transform:rotate(-6deg);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.25),0 6px 18px rgba(143,45,36,.28)
+  }
+  .hero h1{font-size:38px;letter-spacing:8px;margin-bottom:10px}
+  .hero .sub{color:var(--muted);font-size:15px;letter-spacing:2px}
+  .hero .best{margin-top:16px;font-size:13px;color:var(--gold)}
+  .hero .best b{font-size:17px}
+
+  .rules{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 24px;box-shadow:var(--shadow);margin-bottom:22px}
+  .rules h3{font-size:15px;margin-bottom:14px;letter-spacing:2px;color:var(--primary);border-left:3px solid var(--primary);padding-left:10px}
+  .rules ul{list-style:none;display:grid;gap:10px}
+  .rules li{font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:flex-start}
+  .rules li b{color:var(--text)}
+  .rules .ico{color:var(--gold);font-size:16px;flex:none}
+
+  .btn{
+    display:block;width:100%;padding:15px;border:none;border-radius:8px;cursor:pointer;
+    font-family:inherit;font-size:17px;letter-spacing:6px;font-weight:600;
+    background:linear-gradient(180deg,var(--primary),var(--ink));color:#fff;
+    box-shadow:0 4px 0 rgba(0,0,0,.18),0 8px 20px rgba(143,45,36,.22);transition:.15s
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(0,0,0,.18),0 10px 26px rgba(143,45,36,.28)}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);box-shadow:none;font-size:14px;letter-spacing:2px;margin-top:12px;padding:12px}
+  .btn.ghost:hover{color:var(--primary);border-color:var(--primary);transform:none}
+
+  /* ===== 游戏页 ===== */
+  .hud{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13px}
+  .hud .level{font-weight:700;color:var(--primary);letter-spacing:1px;white-space:nowrap}
+  .hud .score{margin-left:auto;color:var(--muted);white-space:nowrap}
+  .hud .score b{color:var(--text);font-size:18px}
+  .hud .combo{color:var(--gold);font-weight:700;white-space:nowrap;opacity:0;transform:scale(.8);transition:.25s}
+  .hud .combo.on{opacity:1;transform:scale(1)}
+  .progress{height:8px;background:var(--border);border-radius:9px;overflow:hidden;margin-bottom:26px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--primary));width:0;border-radius:9px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+
+  .qcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:30px 26px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .qcard::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--gold))}
+  .qtype{display:inline-block;font-size:11px;letter-spacing:2px;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:2px 12px;margin-bottom:18px}
+  .question{font-size:27px;line-height:1.9;letter-spacing:3px;text-align:center;margin:8px 0 26px;min-height:60px}
+  .question .hint{display:block;font-size:13px;color:var(--muted);letter-spacing:1px;margin-top:6px}
+  .timer{text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px}
+  .timer b{color:var(--primary);font-size:14px}
+  .timerbar{height:4px;background:var(--border);border-radius:4px;overflow:hidden;margin:0 auto 20px;max-width:220px}
+  .timerbar i{display:block;height:100%;background:var(--primary);width:100%;transition:width .1s linear}
+
+  .options{display:grid;gap:11px}
+  .opt{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    padding:14px 18px;border:1.5px solid var(--border);border-radius:8px;
+    background:var(--bg);color:var(--text);font-family:inherit;font-size:16px;letter-spacing:1px;
+    cursor:pointer;transition:.18s
+  }
+  .opt .k{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--border);font-size:13px;color:var(--muted)}
+  .opt:hover:not(.locked){border-color:var(--primary);background:var(--primary-light);transform:translateX(3px)}
+  .opt.correct{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+  .opt.correct .k{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .opt.wrong{border-color:var(--no);background:var(--no-bg);color:var(--no)}
+  .opt.wrong .k{background:var(--no);color:#fff;border-color:var(--no)}
+  .opt.locked{cursor:default}
+
+  .feedback{margin-top:18px;padding:16px 18px;border-radius:8px;font-size:14px;line-height:1.8;display:none}
+  .feedback.show{display:block;animation:fade .3s ease}
+  .feedback.ok{background:var(--ok-bg);color:var(--ok);border-left:3px solid var(--ok)}
+  .feedback.no{background:var(--no-bg);color:var(--no);border-left:3px solid var(--no)}
+  .feedback b{display:block;font-size:15px;margin-bottom:4px}
+  .feedback .src{color:var(--muted);font-size:12px;margin-top:6px}
+  .next{margin-top:16px}
+  .next .btn{font-size:15px;letter-spacing:3px;padding:12px}
+
+  /* ===== 结算页 ===== */
+  .result-head{text-align:center;padding:20px 0 26px}
+  .rank-seal{
+    display:inline-grid;place-items:center;width:96px;height:96px;margin-bottom:18px;
+    border:3px solid var(--primary);color:var(--primary);border-radius:8px;
+    font-size:30px;letter-spacing:4px;transform:rotate(-5deg);
+    box-shadow:inset 0 0 0 4px var(--surface),0 6px 20px rgba(143,45,36,.2)
+  }
+  .result-head h2{font-size:26px;letter-spacing:4px;margin-bottom:6px}
+  .result-head .score-big{font-size:52px;color:var(--primary);font-weight:700;margin:8px 0}
+  .result-head .score-big small{font-size:16px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 8px;text-align:center;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:22px;color:var(--primary)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .review{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .review h3{font-size:14px;color:var(--primary);letter-spacing:2px;margin-bottom:12px;border-left:3px solid var(--primary);padding-left:10px}
+  .review .ri{font-size:13px;padding:9px 0;border-bottom:1px dashed var(--border);color:var(--muted);line-height:1.7}
+  .review .ri:last-child{border:none}
+  .review .ri b{color:var(--text)}
+  .review .ri .ans{color:var(--ok)}
+  .newbest{text-align:center;color:var(--gold);font-weight:700;letter-spacing:2px;margin-bottom:14px;animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  @media(max-width:600px){
+    .hero h1{font-size:30px}.question{font-size:21px;letter-spacing:2px}
+    .qcard{padding:22px 18px}.opt{font-size:15px;padding:12px 14px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="nav">
+    <a class="back" href="../">← 返回</a>
+    <span class="brand"><span class="seal">詩</span>诗词闯关</span>
+    <div class="theme-box" id="themeBox">
+      <button data-t="light" title="浅色">☀</button>
+      <button data-t="dark" title="深色">☾</button>
+      <button data-t="auto" class="on" title="跟随系统">◐</button>
+    </div>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <!-- 开始页 -->
+  <section class="screen active" id="screenStart">
+    <div class="hero">
+      <div class="big-seal">詩</div>
+      <h1>诗词闯关</h1>
+      <div class="sub">十关challenge · 看你能闯到第几关</div>
+      <div class="best">历史最高 <b id="bestScore">0</b> 分</div>
+    </div>
+    <div class="rules">
+      <h3>玩法说明</h3>
+      <ul>
+        <li><span class="ico">①</span><span><b>补全诗句</b>：给出上句，选出正确的下句</span></li>
+        <li><span class="ico">②</span><span><b>猜作者</b>：读诗句，判断出自哪位诗人</span></li>
+        <li><span class="ico">③</span><span><b>猜诗名</b>：根据诗句选正确的篇名</span></li>
+        <li><span class="ico">★</span><span>共 <b>10 关</b>，题型交替。答对得分，<b>连击</b>有加成，答得越快奖励越高</span></li>
+        <li><span class="ico">⌨</span><span>可以用键盘 <b>1–4</b> 快速选答案</span></li>
+      </ul>
+    </div>
+    <button class="btn" id="btnStart">开始闯关</button>
+    <button class="btn ghost" id="btnReset">清除最高分</button>
+  </section>
+
+  <!-- 游戏页 -->
+  <section class="screen" id="screenGame">
+    <div class="hud">
+      <span class="level" id="levelText">第 1 / 10 关</span>
+      <span class="combo" id="comboText">🔥 连击 ×2</span>
+      <span class="score">得分 <b id="scoreText">0</b></span>
+    </div>
+    <div class="progress"><i id="progressBar"></i></div>
+
+    <div class="qcard">
+      <span class="qtype" id="qType">补全诗句</span>
+      <div class="timer">用时 <b id="timerText">0.0</b> 秒</div>
+      <div class="timerbar"><i id="timerBar"></i></div>
+      <div class="question" id="question"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="next" id="nextWrap" style="display:none"><button class="btn" id="btnNext">下一关 →</button></div>
+    </div>
+  </section>
+
+  <!-- 结算页 -->
+  <section class="screen" id="screenResult">
+    <div class="result-head">
+      <div class="rank-seal" id="rankSeal">詩仙</div>
+      <h2>闯关完成！</h2>
+      <div class="score-big"><span id="finalScore">0</span> <small>分</small></div>
+      <div class="newbest" id="newBest" style="display:none">✦ 新纪录！✦</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statCorrect">0/10</b><span>答对题数</span></div>
+      <div class="stat"><b id="statCombo">0</b><span>最高连击</span></div>
+      <div class="stat"><b id="statTime">0s</b><span>总用时</span></div>
+    </div>
+    <div class="review" id="reviewBox" style="display:none">
+      <h3>错题回顾</h3>
+      <div id="reviewList"></div>
+    </div>
+    <button class="btn" id="btnAgain">再闯一次</button>
+    <button class="btn ghost" id="btnHome">返回首页</button>
+  </section>
+
+</div>
+
+<script>
+  /* 主题切换（与首页共用 site-theme） */
+  const box = document.getElementById('themeBox');
+  const root = document.documentElement;
+  function apply(t){
+    const dark = t==='dark' || (t==='auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    box.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+    localStorage.setItem('site-theme', t);
+  }
+  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>apply(b.dataset.t)));
+  apply(localStorage.getItem('site-theme') || 'auto');
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+    if((localStorage.getItem('site-theme')||'auto')==='auto') apply('auto');
+  });
+
+  /* ===== 题库：上句, 下句, 作者, 诗名 ===== */
+  const BANK = [
+    ['床前明月光','疑是地上霜','李白','静夜思'],
+    ['举头望明月','低头思故乡','李白','静夜思'],
+    ['春眠不觉晓','处处闻啼鸟','孟浩然','春晓'],
+    ['夜来风雨声','花落知多少','孟浩然','春晓'],
+    ['白日依山尽','黄河入海流','王之涣','登鹳雀楼'],
+    ['欲穷千里目','更上一层楼','王之涣','登鹳雀楼'],
+    ['千山鸟飞绝','万径人踪灭','柳宗元','江雪'],
+    ['孤舟蓑笠翁','独钓寒江雪','柳宗元','江雪'],
+    ['红豆生南国','春来发几枝','王维','相思'],
+    ['愿君多采撷','此物最相思','王维','相思'],
+    ['两个黄鹂鸣翠柳','一行白鹭上青天','杜甫','绝句'],
+    ['窗含西岭千秋雪','门泊东吴万里船','杜甫','绝句'],
+    ['日照香炉生紫烟','遥看瀑布挂前川','李白','望庐山瀑布'],
+    ['飞流直下三千尺','疑是银河落九天','李白','望庐山瀑布'],
+    ['清明时节雨纷纷','路上行人欲断魂','杜牧','清明'],
+    ['借问酒家何处有','牧童遥指杏花村','杜牧','清明'],
+    ['远上寒山石径斜','白云生处有人家','杜牧','山行'],
+    ['停车坐爱枫林晚','霜叶红于二月花','杜牧','山行'],
+    ['秦时明月汉时关','万里长征人未还','王昌龄','出塞'],
+    ['但使龙城飞将在','不教胡马度阴山','王昌龄','出塞'],
+    ['春蚕到死丝方尽','蜡炬成灰泪始干','李商隐','无题'],
+    ['山重水复疑无路','柳暗花明又一村','陆游','游山西村'],
+    ['接天莲叶无穷碧','映日荷花别样红','杨万里','晓出净慈寺送林子方'],
+    ['小荷才露尖尖角','早有蜻蜓立上头','杨万里','小池'],
+    ['墙角数枝梅','凌寒独自开','王安石','梅花'],
+    ['遥知不是雪','为有暗香来','王安石','梅花'],
+    ['爆竹声中一岁除','春风送暖入屠苏','王安石','元日'],
+    ['春风又绿江南岸','明月何时照我还','王安石','泊船瓜洲'],
+    ['不识庐山真面目','只缘身在此山中','苏轼','题西林壁'],
+    ['横看成岭侧成峰','远近高低各不同','苏轼','题西林壁'],
+    ['海内存知己','天涯若比邻','王勃','送杜少府之任蜀州'],
+    ['大漠孤烟直','长河落日圆','王维','使至塞上'],
+    ['会当凌绝顶','一览众山小','杜甫','望岳'],
+    ['人生自古谁无死','留取丹心照汗青','文天祥','过零丁洋'],
+    ['但愿人长久','千里共婵娟','苏轼','水调歌头'],
+    ['醉里挑灯看剑','梦回吹角连营','辛弃疾','破阵子'],
+    ['沉舟侧畔千帆过','病树前头万木春','刘禹锡','酬乐天扬州初逢席上见赠'],
+    ['同是天涯沦落人','相逢何必曾相识','白居易','琵琶行']
+  ];
+  const AUTHORS = [...new Set(BANK.map(x=>x[2]))];
+  const TITLES  = [...new Set(BANK.map(x=>x[3]))];
+  const NEXTLINES = [...new Set(BANK.map(x=>x[1]))];
+
+  const $ = id => document.getElementById(id);
+  const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const pickN = (pool, ans, n) => shuffle(pool.filter(x=>x!==ans)).slice(0,n);
+
+  const TOTAL = 10;
+  let state = null, tickTimer = null;
+
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  // 生成一关题目
+  function makeQuestion(idx){
+    // 题型按关卡循环：补句→猜作者→猜诗名
+    const types = idx%3===1 ? 'author' : idx%3===2 ? 'title' : 'line';
+    const item = BANK[Math.floor(Math.random()*BANK.length)];
+    let typeLabel, prompt, sub, answer, opts;
+    if(types==='line'){
+      typeLabel='补全诗句'; prompt=item[0]; sub='请选出它的下一句'; answer=item[1];
+      opts=shuffle([answer,...pickN(NEXTLINES,answer,3)]);
+    }else if(types==='author'){
+      typeLabel='猜作者'; prompt=item[0]+'，'+item[1]; sub='这两句诗出自哪位诗人？'; answer=item[2];
+      opts=shuffle([answer,...pickN(AUTHORS,answer,3)]);
+    }else{
+      typeLabel='猜诗名'; prompt=item[0]+'，'+item[1]; sub='这两句诗出自哪首诗？'; answer=item[3];
+      opts=shuffle([answer,...pickN(TITLES,answer,3)]);
+    }
+    return {type:types,typeLabel,prompt,sub,answer,opts,item};
+  }
+
+  function startGame(){
+    state={idx:0,score:0,combo:0,maxCombo:0,correct:0,startAt:Date.now(),wrong:[],answered:false};
+    show('screenGame');
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const q = makeQuestion(state.idx);
+    state.q = q;
+    state.answered = false;
+    $('levelText').textContent = `第 ${state.idx+1} / ${TOTAL} 关`;
+    $('progressBar').style.width = (state.idx/TOTAL*100)+'%';
+    $('comboText').classList.toggle('on', state.combo>=2);
+    $('comboText').textContent = `🔥 连击 ×${state.combo}`;
+    $('scoreText').textContent = state.score;
+    $('qType').textContent = q.typeLabel;
+    $('question').innerHTML = q.prompt + `<span class="hint">${q.sub}</span>`;
+    $('feedback').className='feedback';
+    $('feedback').innerHTML='';
+    $('nextWrap').style.display='none';
+
+    const key=['A','B','C','D'];
+    $('options').innerHTML = q.opts.map((o,i)=>
+      `<button class="opt" data-i="${i}"><span class="k">${key[i]}</span><span>${o}</span></button>`).join('');
+    $('options').querySelectorAll('.opt').forEach(btn=>{
+      btn.addEventListener('click',()=>answer(+btn.dataset.i));
+    });
+
+    // 计时
+    state.qStart = Date.now();
+    clearInterval(tickTimer);
+    tickTimer = setInterval(()=>{
+      const el=(Date.now()-state.qStart)/1000;
+      $('timerText').textContent = el.toFixed(1);
+      $('timerBar').style.width = Math.max(0,100-el/15*100)+'%';
+    },100);
+  }
+
+  function answer(i){
+    if(state.answered) return;
+    state.answered = true;
+    clearInterval(tickTimer);
+    const q = state.q;
+    const chosen = q.opts[i];
+    const right = chosen===q.answer;
+    const elapsed = (Date.now()-state.qStart)/1000;
+
+    // 标记选项
+    $('options').querySelectorAll('.opt').forEach((btn,bi)=>{
+      btn.classList.add('locked');
+      if(q.opts[bi]===q.answer) btn.classList.add('correct');
+      else if(bi===i) btn.classList.add('wrong');
+    });
+
+    let gained=0;
+    if(right){
+      state.combo++; state.maxCombo=Math.max(state.maxCombo,state.combo); state.correct++;
+      const comboBonus = Math.max(0,state.combo-1)*20;
+      const timeBonus = Math.max(0,Math.round((10-elapsed)*3));
+      gained = 100 + comboBonus + timeBonus;
+      state.score += gained;
+      $('feedback').className='feedback ok show';
+      $('feedback').innerHTML=`<b>✓ 答对了！+${gained} 分</b>`+
+        (comboBonus?`连击 +${comboBonus} · `:``)+(timeBonus?`速度 +${timeBonus}`:'')+
+        `<div class="src">${q.item[3]} · ${q.item[2]}</div>`;
+    }else{
+      state.combo=0;
+      $('feedback').className='feedback no show';
+      $('feedback').innerHTML=`<b>✗ 答错了</b>正确答案是「${q.answer}」`+
+        `<div class="src">${q.item[0]}，${q.item[1]} —— ${q.item[2]}《${q.item[3]}》</div>`;
+      state.wrong.push({q:q.item[0]+'，'+q.item[1],ans:q.answer,src:`${q.item[2]}《${q.item[3]}》`});
+    }
+    $('scoreText').textContent = state.score;
+    $('comboText').classList.toggle('on', state.combo>=2);
+    $('comboText').textContent = `🔥 连击 ×${state.combo}`;
+    $('nextWrap').style.display='block';
+    $('btnNext').textContent = (state.idx===TOTAL-1) ? '查看成绩 →' : '下一关 →';
+    $('btnNext').focus();
+  }
+
+  function nextQuestion(){
+    if(state.idx >= TOTAL-1){ finish(); return; }
+    state.idx++;
+    renderQuestion();
+  }
+
+  function finish(){
+    clearInterval(tickTimer);
+    const totalTime = Math.round((Date.now()-state.startAt)/1000);
+    const best = +(localStorage.getItem('poem-quiz-best')||0);
+    const isNew = state.score>best;
+    if(isNew) localStorage.setItem('poem-quiz-best',state.score);
+
+    const rank = state.score>=2000?'詩仙':state.score>=1500?'詩聖':state.score>=1000?'詩客':state.score>=500?'學徒':'蒙童';
+    $('rankSeal').textContent=rank;
+    $('finalScore').textContent=state.score;
+    $('statCorrect').textContent=`${state.correct}/${TOTAL}`;
+    $('statCombo').textContent=state.maxCombo;
+    $('statTime').textContent=totalTime+'s';
+    $('newBest').style.display=isNew?'block':'none';
+    if(state.wrong.length){
+      $('reviewBox').style.display='block';
+      $('reviewList').innerHTML=state.wrong.map(w=>
+        `<div class="ri"><b>${w.q}</b><br>正确答案：<span class="ans">${w.ans}</span> · ${w.src}</div>`).join('');
+    }else{
+      $('reviewBox').style.display='none';
+    }
+    $('progressBar').style.width='100%';
+    show('screenResult');
+  }
+
+  /* 事件绑定 */
+  $('btnStart').addEventListener('click', startGame);
+  $('btnNext').addEventListener('click', nextQuestion);
+  $('btnAgain').addEventListener('click', startGame);
+  $('btnHome').addEventListener('click', ()=>location.href='../');
+  $('btnReset').addEventListener('click', ()=>{
+    if(confirm('确定清除历史最高分？')){ localStorage.removeItem('poem-quiz-best'); $('bestScore').textContent='0'; }
+  });
+  document.addEventListener('keydown', e=>{
+    if(!$('screenGame').classList.contains('active') || state?.answered) return;
+    const n = parseInt(e.key,10);
+    if(n>=1 && n<=4){ const btn=$('options').querySelector(`[data-i="${n-1}"]`); if(btn) btn.click(); }
+    else if(e.key==='Enter' && $('nextWrap').style.display!=='none') $('btnNext').click();
+  });
+
+  $('bestScore').textContent = localStorage.getItem('poem-quiz-best')||0;
+</script>
+</body>
+</html>
