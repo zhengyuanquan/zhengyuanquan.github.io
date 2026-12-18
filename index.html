@@ -71,30 +71,6 @@
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .post:hover .thumb{transform:scale(1.02)}
 
-  /* 趣味挑战入口 */
-  .fun-entry{
-    display:flex;align-items:center;gap:18px;text-decoration:none;
-    background:linear-gradient(120deg,var(--primary-light),var(--surface));
-    border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-bottom:14px;
-    box-shadow:var(--shadow);transition:.2s;position:relative;overflow:hidden
-  }
-  .fun-entry:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.1);text-decoration:none}
-  .fun-badge{
-    flex:none;width:52px;height:52px;border-radius:10px;display:grid;place-items:center;
-    background:var(--primary);color:#fff;font-size:26px;transform:rotate(-6deg);
-    box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)
-  }
-  .fun-text{flex:1;min-width:0}
-  .fun-text .tagline{font-size:11px;letter-spacing:2px;color:var(--primary);font-weight:700}
-  .fun-text h2{font-size:19px;color:var(--text);margin:3px 0 4px}
-  .fun-text p{font-size:13px;color:var(--muted);margin:0}
-  .fun-go{
-    flex:none;font-size:13px;color:var(--primary);border:1px solid var(--primary);
-    border-radius:20px;padding:6px 16px;white-space:nowrap
-  }
-  .fun-entry:hover .fun-go{background:var(--primary);color:#fff}
-  @media(max-width:600px){.fun-entry{gap:12px;padding:16px}.fun-go{display:none}}
-
   /* 侧边栏 */
   .side-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:22px;margin-bottom:20px;box-shadow:var(--shadow)}
   .author{text-align:center;padding-bottom:8px}
@@ -145,16 +121,6 @@
 
 <div class="layout">
   <main class="post-list" id="works">
-    <a class="fun-entry" href="./poem-quiz/">
-      <span class="fun-badge">詩</span>
-      <span class="fun-text">
-        <span class="tagline">趣味挑战 · 小游戏</span>
-        <h2>诗词闯关：你能闯到第几关？</h2>
-        <p>补诗句、猜作者、猜诗名——十关挑战，看看你的诗词功底</p>
-      </span>
-      <span class="fun-go">开始挑战 →</span>
-    </a>
-
     <article class="post">
       <div>
         <div class="post-cat">人工智能概论作业</div>
@@ -196,14 +162,6 @@
         <div><b>3</b><span>分类</span></div>
         <div><b>9</b><span>标签</span></div>
       </div>
-    </div>
-
-    <div class="side-card">
-      <h4>趣味挑战</h4>
-      <a href="./poem-quiz/" class="side-list" style="display:flex;align-items:center;gap:10px">
-        <span style="font-size:22px">🎮</span>
-        <span>诗词闯关 · 十关挑战<span class="date">补诗句 / 猜作者 / 猜诗名</span></span>
-      </a>
     </div>
 
     <div class="side-card">
